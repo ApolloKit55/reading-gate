@@ -22,7 +22,7 @@ public static class DayView {
     public static List<Jo> Asks(Jo s) { var all = Active(s); var l = all.FindAll(x => !Going(x) && x.S("mode") != "open"); l.AddRange(all.FindAll(x => !Going(x) && x.S("mode") == "open")); l.AddRange(all.FindAll(Going)); l.Add(new Jo().Set("key", Any).Set("name", "anything you like").Set("src", "")); return l; }
     // The one that's picked. Once a Firm title is all that's left, that's the pick, until you change it.
     public static Jo Now(Jo s) {
-        var l = Asks(s); if (s.B("closed") && Store.S("askDay") != s.S("closedAt")) { Store.All["askDay"] = s.S("closedAt"); Store.Set("ask", null); } var only = s.A("only"); if (only.Count > 0) { string k = s.S("calDate"); foreach (var x in only) k += "|" + J.Str(x); if (Store.S("askFirm") != k) { Store.All["askFirm"] = k; Store.Set("ask", l.Find(x => only.Contains(x.S("key"))).S("key")); } }
+        var l = Asks(s); string cut = s.B("closed") ? s.S("closedAt") : s.B("hand") ? s.S("dayId") : ""; if (cut != "" && Store.S("askDay") != cut) { Store.All["askDay"] = cut; Store.Set("ask", null); } var only = s.A("only"); if (only.Count > 0) { string k = s.S("calDate"); foreach (var x in only) k += "|" + J.Str(x); if (Store.S("askFirm") != k) { Store.All["askFirm"] = k; Store.Set("ask", l.Find(x => only.Contains(x.S("key"))).S("key")); } }
         string a = Store.S("ask"); return l.Find(x => x.S("key") == a) ?? First(l);
     }
     // Where each day starts: a title with a date, or else the one that was read last.

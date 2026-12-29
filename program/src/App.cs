@@ -68,7 +68,7 @@ public static class App {
     static void Tray() {
         try {
             tray = new System.Windows.Forms.NotifyIcon { Text = "Reading Gate", Visible = true }; string ico = Path.Combine(Gate.Prog, "gate.ico"); tray.Icon = File.Exists(ico) ? new System.Drawing.Icon(ico, 16, 16) : System.Drawing.SystemIcons.Application; tray.MouseClick += (s, e) => { if (e.Button == System.Windows.Forms.MouseButtons.Left) Show("", false); };
-            var m = new System.Windows.Forms.ContextMenuStrip(); m.Items.Add("Open Reading Gate", null, (s, e) => Show("", false)); m.Items.Add("Reports", null, (s, e) => Show("reports", false)); m.Items.Add("End the day", null, (s, e) => Show("bed", false)); m.Items.Add("Restart the Gate", null, (s, e) => Again("asked for from the tray")); tray.ContextMenuStrip = m;   // there's no way to quit from here on purpose
+            var m = new System.Windows.Forms.ContextMenuStrip(); m.Items.Add("Open Reading Gate", null, (s, e) => Show("", false)); m.Items.Add("Reports", null, (s, e) => Show("reports", false)); var end = m.Items.Add("End the day", null, (s, e) => Show("bed", false)); m.Opening += (s, e) => { end.Visible = E.State == null || !E.State.B("hand"); }; m.Items.Add("Restart the Gate", null, (s, e) => Again("asked for from the tray")); tray.ContextMenuStrip = m;   // there's no way to quit from here on purpose
             string last = ""; E.Changed += () => { string x = E.State.S("tray"); if (x == last) return; last = x; app.Dispatcher.BeginInvoke(new Action(() => { try { tray.Text = x.Length > 63 ? x.Substring(0, 63) : x; } catch { } })); };
         } catch (Exception e) { Gate.Log("tray: " + e.Message); }
     }

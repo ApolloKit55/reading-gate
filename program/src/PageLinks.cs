@@ -91,9 +91,9 @@ public partial class OptionsPage {
     Linker links; Linker Links0 { get { if (links == null) links = new Linker(this); return links; } }
     string LinksLine() { var l = S.O("links"); if (!l.O("hoshi").B("off") && !l.O("hoshi").B("ok") || !l.O("gsm").B("off") && !l.O("gsm").B("ok") || l.O("ct").B("ok") && Turkey.Gone(l.O("ct").S("block"))) return "Something’s missing"; int n = 0; foreach (var k in new[] { "hoshi", "gsm", "ct" }) if (l.O(k).B("ok")) n++; if (S.O("health").O("jiten").B("key")) n++; if (S.B("ntKey")) n++; return n == 0 ? "Nothing connected" : n + " connected"; }
     UIElement LinksPane() {
-        var k = Links0; var p = new StackPanel(); p.Children.Add(Head("Reading", "Where the Gate sees what you’ve read. It only ever looks." + (S.B("canPut") ? "" : " What’s working can be changed once the day’s reading is done."))); p.Children.Add(Ui.Card(Ui.V(k.Hoshi(), Ui.Rule(), k.Gsm()
+        var k = Links0; var p = new StackPanel(); p.Children.Add(Head("Reading", "Where the Gate sees what you’ve read. It only ever looks." + (S.B("canPut") ? "" : " What’s working can be changed " + Press.Once(S) + "."))); p.Children.Add(Ui.Card(Ui.V(k.Hoshi(), Ui.Rule(), k.Gsm()
             ), 20, 16));
-        p.Children.Add(Ui.M(Head("Blocking", "What keeps websites shut. " + (S.B("canPut") ? "Programs have a page of their own." : "It can be changed once the day’s reading is done.")), 0, 24, 0, 12)); p.Children.Add(Ui.Card(k.Blocker(), 20, 16));
+        p.Children.Add(Ui.M(Head("Blocking", "What keeps websites shut. " + (S.B("canPut") ? "Programs have a page of their own." : "It can be changed " + Press.Once(S) + ".")), 0, 24, 0, 12)); p.Children.Add(Ui.Card(k.Blocker(), 20, 16));
         p.Children.Add(Ui.M(Head("Accounts", "Neither one is needed. Keys are encrypted by Windows, and stay on this computer."), 0, 24, 0, 12)); p.Children.Add(Ui.Card(Ui.V(k.Key("Jiten"), Ui.Rule(), k.Key("NihongoTracker")), 20, 16)); return p;
     }
 }
@@ -101,7 +101,10 @@ public partial class OptionsPage {
 // ================= the first run =================
 // One thing to a screen, with a way back from each. Everything's saved as it's picked, and nothing is locked until the last button.
 public class WelcomePage : Page {
-    int at; Linker k; string unit = "chars"; double size = 500000; static readonly string[] Names = { "hello", "reading", "amount", "blocking", "accounts", "tsundoku", "room" }; string bad = "";
+    int at; Linker k; string unit = "chars"; double size = 500000; string bad = "";
+    static readonly string[] Names = { "hello", "reading",
+        "when",
+        "amount", "blocking", "accounts", "tsundoku", "room" };
     Linker K { get { if (k == null) k = new Linker(this); return k; } }
     public override void Opened() { K.Opened(); }
     public override string Sig() { return at + K.Sig() + S.O("amount").I("daily") + J.Write(S.O("settings"), false) + unit + size + T.Room + bad + Job.Name + Job.Now + S.B("fullOpen") + S.B("jitenMet") + Math.Floor(S.N("dateMin")); }
@@ -111,7 +114,7 @@ public class WelcomePage : Page {
     void Turn(int n) { at = Math.Max(0, Math.Min(Names.Length - 1, n)); bad = ""; W.Fresh(); }
     public void Back() { if (at > 0) Turn(at - 1); }
     public override UIElement Build() {
-        var p = new StackPanel { Width = 780 }; string on = Names[at]; if (on == "hello") Hello(p); else if (on == "reading") Reading(p); else if (on == "amount") Amount(p); else if (on == "blocking") Blocking(p); else if (on == "accounts") Accounts(p); else if (on == "tsundoku") Monster(p); else Room(p);
+        var p = new StackPanel { Width = 780 }; string on = Names[at]; if (on == "hello") Hello(p); else if (on == "reading") Reading(p); else if (on == "when") When(p); else if (on == "amount") Amount(p); else if (on == "blocking") Blocking(p); else if (on == "accounts") Accounts(p); else if (on == "tsundoku") Monster(p); else Room(p);
         var dots = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center }; for (int i = 1; i < Names.Length; i++) dots.Children.Add(new Border { Width = i == at ? 26 : 10, Height = 10, CornerRadius = new CornerRadius(5), Margin = new Thickness(5), Background = T.B(i == at ? "acc" : "well"), BorderBrush = T.B(i < at ? "acc" : "edge"), BorderThickness = new Thickness(1.4) });
         if (at > 0) { bool last = at == Names.Length - 1; var next = Ui.Solid(!last ? "Next" : End == "shut" ? "Finish, and shut the Gate" : "Finish", () => { if (last) Send("welcomeDone"); else Turn(at + 1); }, 18); next.MinWidth = 150; p.Children.Add(Ui.M(Ui.Cols("auto * auto", Ui.Ghost("Back", Back, 18), dots, next), 0, 28)); dots.VerticalAlignment = VerticalAlignment.Center; }
         return Ui.More(Ui.Scroll(new Grid { Children = { p }, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 40) }).Centered());
@@ -125,17 +128,21 @@ public class WelcomePage : Page {
         Center(p, "Where do you read?", "The Gate sees how long you’ve read by looking at these.\nIt never changes anything of theirs, and one is enough."); p.Children.Add(Ui.Card(Ui.V(K.Hoshi(), Ui.Rule(), K.Gsm()), 24, 16));
         var l = S.O("links"); if (!l.O("hoshi").B("ok") && !l.O("gsm").B("ok")) p.Children.Add(Ui.M(Ui.Tx("With neither one, the Gate can’t see any reading, so it stays open. You can still go on, and connect one later in Options.", 16, "acc"), 4, 14, 4));
     }
+    void When(StackPanel p) {
+        bool hand = Press.On(S); Center(p, "When should it lock?", "Reading is what opens it, either way.\nYou can switch later, in Options."); p.Children.Add(Press.Choice("Only when I press the button", hand, () => Send("welcomeWhen", "value", "hand"), "Nothing’s locked until you press “Shut the Gate”. Then only reading opens it, with no taking it back. If you go to bed first, it’s open again in the morning."));
+        p.Children.Add(Ui.M(Press.Choice("Every day", !hand, () => Send("welcomeWhen", "value", "day"), "It’s already locked when you wake up, and it opens once you’ve read enough. That’s every single day, the busy ones and the bad ones included.", "In your first week, you can switch right away. After that, it takes 7 days."), 0, 12));
+    }
     void Amount(StackPanel p) {
-        int d = S.O("amount").I("daily"), lo = S.O("amount").I("min"); Center(p, "How much a day?", "Any reading counts.\nStart small: the Gate asks for this on your worst days, too.");
+        int d = S.O("amount").I("daily"), lo = S.O("amount").I("min"); if (Press.On(S)) Center(p, "How much each time?", "Any reading counts, from the moment you press the button.\nStart small: you can always press it again."); else Center(p, "How much a day?", "Any reading counts.\nStart small: the Gate asks for this on your worst days, too.");
         var step = Ui.H(Ui.Round("−", () => { if (d > lo) Send("welcomeDaily", "value", d - 5); }), Ui.Wide(Ui.Mid(Words.HmPlain(d), 44, "acc", true), 220), Ui.Round("+", () => { if (d < 720) Send("welcomeDaily", "value", d + 5); })); step.HorizontalAlignment = HorizontalAlignment.Center; p.Children.Add(Ui.Card(Ui.V(step, Ui.M(Ui.Mid("The least it can be is " + Words.HmPlain(lo) + ". An hour of reading also earns " + Words.HmPlain(S.O("settings").N("earnRate") * 60) + " of breaks along the way.", 16, "dim", false), 0, 14)), 30, 16));
         p.Children.Add(Ui.M(Ui.Mid("You can change it in Options whenever you like.", 16, "dim", false), 0, 14));
     }
     void Blocking(StackPanel p) {
-        Center(p, "What should stay shut?", "These stay shut until the day’s reading is done, and they open on breaks.\nNothing happens to them until the last button."); var ps = S.O("settings").A("programs"); var names = new List<string>(); foreach (var x in S.O("settings").Os("programs")) names.Add(x.S("name")); var rows = new StackPanel();
+        Center(p, "What should stay shut?", Press.On(S) ? "Press the button, and these stay shut until you’ve read enough.\nThey open on breaks, and nothing happens to them before you press it." : "These stay shut until the day’s reading is done, and they open on breaks.\nNothing happens to them until the last button."); var ps = S.O("settings").A("programs"); var names = new List<string>(); foreach (var x in S.O("settings").Os("programs")) names.Add(x.S("name")); var rows = new StackPanel();
         rows.Children.Add(Ui.M(Ui.Cols("auto *", Ui.Mark(ps.Count > 0 ? "yes" : "plain"), Ui.M(Ui.V(Ui.Tx("Programs", 18, "tx", true), Ui.Tx(ps.Count == 0 ? "Games, chat, or anything else that pulls you away. The Gate closes them by itself." : Words.List(names) + (ps.Count == 1 ? " stays" : " stay") + " shut while the Gate is.", 15.5, "dim"), Ui.M(Ui.Ghost(ps.Count == 0 ? "Choose programs" : "Add another", () => new AppPicker(W).Show(), 15.5), 0, 9)), 16, 1)), 0, 12, 0, 12)); ((FrameworkElement)((StackPanel)((Grid)((Grid)rows.Children[0])).Children[1]).Children[2]).HorizontalAlignment = HorizontalAlignment.Left;
         foreach (var x in S.O("settings").Os("programs")) { string path = x.S("path"), n = x.S("name"); var off = Ui.Link("Take it off", () => Send("shutRemove", "path", path), 15.5); System.Windows.Automation.AutomationProperties.SetName(off, "Take " + n + " off"); off.VerticalAlignment = VerticalAlignment.Center; rows.Children.Add(Ui.M(Ui.Cols("auto * auto", Ui.Icon(path, 28), Ui.M(Ui.Even(Ui.Tx(n, 16.5)), 12), off), 44, 4, 0, 4)); }
         rows.Children.Add(Ui.Rule()); rows.Children.Add(K.Blocker()); p.Children.Add(Ui.Card(rows, 24, 16));
-        if (Nothing) p.Children.Add(Ui.M(Ui.Tx("Nothing’s picked yet, so nothing would stay shut. You can still go on, and pick later in Options.", 15, "acc"), 4, 12, 0));
+        if (Press.Nothing(S)) p.Children.Add(Ui.M(Ui.Tx("Nothing’s picked yet, so nothing would stay shut. You can still go on, and pick later in Options.", 15, "acc"), 4, 12, 0));
     }
     void Accounts(StackPanel p) {
         Center(p, "Jiten and NihongoTracker", "If you use them. You can skip this, and add them later in Options."); var c = new StackPanel(); c.Children.Add(K.Key("Jiten"));
@@ -148,17 +155,13 @@ public class WelcomePage : Page {
         var step = Ui.H(Ui.Round("−", () => set(unit, Math.Max(by, Math.Ceiling(size / by) * by - by))), Ui.Wide(Ui.Mid(Words.N0(size), 40, "acc", true), 300), Ui.Round("+", () => set(unit, Math.Floor(size / by) * by + by))); step.HorizontalAlignment = HorizontalAlignment.Center;
         p.Children.Add(Ui.Card(Ui.V(Ui.Mid("Its HP is counted in", 16, "dim", false), Ui.M(pick, 0, 10, 0, 22), step, Ui.M(Ui.Mid(unit == "chars" ? "A light novel is around 100,000 characters." : unit == "hours" ? "Fifteen minutes a day comes to about 90 hours in a year." : "Books, audiobooks, and visual novels all count.", 16, "dim", false), 0, 14)), 30, 16)); p.Children.Add(Ui.M(Ui.Mid("What can wound it, and how much it takes, can be changed in Options.", 16, "dim", false), 0, 14));
     }
-    // Nothing would stay shut: no programs, and no block. When Cold Turkey couldn't say what it has, the Gate doesn't know, so it doesn't claim to.
-    bool NoBlock { get { var ct = S.O("links").O("ct"); return !ct.B("ok") || Turkey.Gone(ct.S("block")); } } bool Nothing { get { return NoBlock && S.O("settings").A("programs").Count == 0; } }
-    // What the last button does: "shut", or why it won't. "blind": it can't see any reading. "none": nothing's picked. "open": the day's reading is done already.
-    string End { get { return !S.O("links").O("hoshi").B("ok") && !S.O("links").O("gsm").B("ok") ? "blind" : Nothing ? "none" : S.B("fullOpen") ? "open" : "shut"; } }
+    // What the last button does: "shut", or why it won't. "button": it only locks from the button. "blind": it can't see any reading. "none": nothing's picked. "open": the day's reading is done already.
+    string End { get { return !S.O("links").O("hoshi").B("ok") && !S.O("links").O("gsm").B("ok") ? "blind" : Press.Nothing(S) ? "none" : Press.On(S) ? "button" : S.B("fullOpen") ? "open" : "shut"; } }
     void Room(StackPanel p) {
         Center(p, "Pick a room", "Each one has its own colors and decorations.\nYou can switch whenever you like."); p.Children.Add(Ui.Card(OptionsPage.Rooms(W), 24, 16));
-        string end = End; double read = Math.Floor(S.N("dateMin")); if (end != "shut") { p.Children.Add(Ui.M(Middle("That’s everything.\n" + (end == "blind" ? "The Gate stays open until it can see some reading." : end == "none" ? "Nothing’s picked to stay shut, so nothing will be.\nYou can pick later in Options." : "You’ve already read for " + Words.HmPlain(read) + " today, so nothing shuts until tomorrow."), 17, "tx"), 0, 22)); return; }
+        string end = End; double read = Math.Floor(S.N("dateMin")); if (end != "shut") { p.Children.Add(Ui.M(Middle("That’s everything.\n" + (end == "blind" ? "The Gate stays open until it can see some reading." : end == "none" ? "Nothing’s picked to stay shut, so nothing will be.\nYou can pick later in Options." : end == "button" ? "Nothing shuts until you press “Shut the Gate” on Today." : "You’ve already read for " + Words.HmPlain(read) + " today, so nothing shuts until tomorrow."), 17, "tx"), 0, 22)); return; }
         // What the button is about to do. Every line has to be true for whoever's reading it.
-        var c = Ui.V(Ui.Tx("That’s everything. When you press the button:", 18, "tx", true)); Action<string> say = s => c.Children.Add(Ui.M(Ui.Cols("auto *", new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = T.B("acc"), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(3, 6.5, 0, 0) }, Ui.M(Ui.Tx(s, 17), 14)), 0, 8));
-        var ct = S.O("links").O("ct"); if (ct.B("ok") && !NoBlock) say(Turkey.State == "ok" ? "Your websites shut right away." : "The websites in Cold Turkey’s “" + ct.S("block") + "” block shut right away, if it has one by that name.");
-        if (S.O("settings").A("programs").Count > 0) say("Any program on your list that’s open closes after " + Words.HmPlain(Shut.Already / 60) + ", so save your work first.");
+        var c = Ui.V(Ui.Tx("That’s everything. When you press the button:", 18, "tx", true)); Action<string> say = s => c.Children.Add(Press.Point(s)); foreach (var x in Press.Shuts(S)) say(x);
         say("It all opens once you’ve read for " + Words.HmPlain(S.O("amount").I("daily")) + (S.B("jitenMet") ? "." : ", and your Jiten reviews are done.") + (read >= 1 ? " You’ve already read for " + Words.HmPlain(read) + " today." : ""));
         say("If something urgent comes up, the way out is in Options, under Upkeep.");
         p.Children.Add(Ui.M(Ui.Card(c, 24, 16), 0, 16));

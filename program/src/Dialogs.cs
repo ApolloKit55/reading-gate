@@ -174,7 +174,7 @@ public class AppPicker {
             var row = new Btn(Ui.Cols("auto auto *", Ui.Mark(hot ? "yes" : "plain"), Ui.M(Ui.Icon(a.Path, 30), 12), Ui.M(Ui.Even(Ui.Tx(a.Name, 17.5, "tx", true)), 14)), hot ? "well" : null, "hover", null, 10, new Thickness(10, 6, 10, 6)); System.Windows.Automation.AutomationProperties.SetName(row, a.Name + (hot ? ", chosen" : "")); row.Click += () => { if (on.RemoveAll(y => y.Key == x.Key) == 0) on.Add(x); note.Text = ""; Fill(); }; list.Children.Add(row);
         }
         if (all != null && n == 0) list.Children.Add(Ui.M(Ui.Tx((f == "" ? "Nothing’s here yet." : "Nothing by that name.") + " Open the program once, and it’ll be here, or use “Find it myself”.", 16, "dim"), 4, 14)); if (n > show) list.Children.Add(Ui.M(Ui.Ghost("Show more", () => { show += 40; Fill(); }, 16), 0, 10));
-        names.Text = on.Count == 0 ? "" : Words.List(on.ConvertAll(y => y.Name)) + (on.Count == 1 ? " stays" : " stay") + " on the list until the day’s reading is done. You have " + Engine.SlipMinutes + "m to change your mind."; set.Child = Ui.Mid(on.Count > 1 ? "Keep them shut" : "Keep it shut", 17, "ink", true); set.Enabled = on.Count > 0;
+        names.Text = on.Count == 0 ? "" : Words.List(on.ConvertAll(y => y.Name)) + (on.Count == 1 ? " stays" : " stay") + (Press.On(W.S) ? " on the list until you take " + (on.Count == 1 ? "it" : "them") + " off, and you can do that whenever the Gate’s open." : " on the list until the day’s reading is done. You have " + Engine.SlipMinutes + "m to change your mind."); set.Child = Ui.Mid(on.Count > 1 ? "Keep them shut" : "Keep it shut", 17, "ink", true); set.Enabled = on.Count > 0;
     }
 }
 

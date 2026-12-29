@@ -109,9 +109,10 @@ public partial class Engine {
     void WelcomeDo(Jo c) {
         if (!Welcoming) return; localAt = DateTime.MinValue;
         if (c.S("cmd") == "welcomeDaily") { int v = c.I("value"); if (v < Floor || v > 720 || v % AmountStep != 0) return; Set["daily"] = v; Set["dailyNext"] = null; Set["dailySince"] = calToday; t.Target = v; t.TargetFor = ""; SaveSettings(); return; }
+        if (c.S("cmd") == "welcomeWhen") { Set["when"] = c.S("value") == "hand" ? "hand" : "day"; SaveSettings(); return; }
         // Whatever wasn't found by now isn't used. It can be connected later.
         var p = Gate.ReadJo(PathFile) ?? new Jo(); bool ch = false; if (!hoshi.Off && !Directory.Exists(hoshi.Dir)) { p["hoshiBooks"] = "none"; ch = true; } if (!gsm.Off && !File.Exists(gsm.Db)) { p["gsm"] = "none"; ch = true; } if (ch) { Gate.Write(PathFile, J.Write(p)); FindApps(); }
-        Set.Remove("welcome"); Set["dailySince"] = calToday; Set["tripFrom"] = calToday; SaveSettings(); Gate.Log("the welcome screens are done: " + Words.HmPlain(Daily) + " a day" + (hoshi.Off ? "" : ", Hoshi Reader") + (gsm.Off ? "" : ", Game Sentence Miner") + (File.Exists(ct) ? ", Cold Turkey (" + Block + ")" : ""));
+        Set.Remove("welcome"); Set["whenSince"] = Hand ? "" : calToday; Set["dailySince"] = calToday; Set["tripFrom"] = calToday; SaveSettings(); Gate.Log("the welcome screens are done: " + Words.HmPlain(Daily) + (Hand ? " each time the button is pressed" : " a day") + (hoshi.Off ? "" : ", Hoshi Reader") + (gsm.Off ? "" : ", Game Sentence Miner") + (File.Exists(ct) ? ", Cold Turkey (" + Block + ")" : ""));
     }
 
     // ---- where everything is ----

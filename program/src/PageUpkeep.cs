@@ -34,7 +34,7 @@ public partial class OptionsPage {
         c.Children.Add(Row("Look for new versions", "Once a day, the Gate asks GitHub whether there’s a new version. It says so here, and nothing is downloaded until you press Update.", Ui.Pick(new[] { "On", "Off" }, asks ? 0 : 1, i => { Release.Off = i == 1; sawAt = DateTime.MinValue; Again(); }))); rule();
         // ---- back-ups ----
         c.Children.Add(Row("Back-ups", "The Gate makes one every day, and keeps the last two weeks. Your keys aren’t in them.", Idle(Ui.Ghost("Back up now", BackUp, 16)))); Went(c, "back-up"); rule();
-        bool can = S.B("canPut"); c.Children.Add(Row("Put a back-up back", can ? "For when something was lost or damaged." : "To put one back, finish the day’s reading first. A break doesn’t count.", Ui.Ghost(listOpen ? "Hide the list" : "Show the list", () => { listOpen = !listOpen; chosen = null; chosenFile = ""; Again(); }, 16))); Went(c, "put back"); Went(c, "back");
+        bool can = S.B("canPut"); c.Children.Add(Row("Put a back-up back", can ? "For when something was lost or damaged." : "To put one back, " + Press.First(S) + ". A break doesn’t count.", Ui.Ghost(listOpen ? "Hide the list" : "Show the list", () => { listOpen = !listOpen; chosen = null; chosenFile = ""; Again(); }, 16))); Went(c, "put back"); Went(c, "back");
         if (listOpen) {
             if (saw.Count == 0) c.Children.Add(Ui.M(Ui.Tx("There aren’t any yet. The first one is made tonight, or when you press Back up now.", 15.5, "dim"), 0, 10));
             foreach (var x in saw) { var y = x; var off = can ? Idle(Ui.Link("Put this one back", () => { chosen = y; chosenFile = ""; Again(); }, 15.5)) : null; if (off != null) { off.VerticalAlignment = VerticalAlignment.Center; System.Windows.Automation.AutomationProperties.SetName(off, "Put back " + x.Name); } c.Children.Add(Ui.M(Ui.Cols("* auto", Ui.Mixed(16, x.Name, "tx", "   " + (x.Kind == "hand" ? "made by hand, " : x.Kind == "before" ? "made before putting one back, " : "") + Vault.Kb(x.Size), "dim"), off), 0, 7, 0, 7)); if (chosen != null && chosen.File == x.File) Sure(c, x.File, x.Name); }
@@ -66,8 +66,7 @@ public partial class OptionsPage {
         step(new object[] { "Open ", "tx", "Task Scheduler", "tx!", " (press the Windows key, and type its name).", "tx" });
         step(new object[] { "Click ", "tx", "Task Scheduler Library", "tx!", " on the left, find ", "tx", "Reading Gate", "tx!", ", right-click it, and choose ", "tx", "Disable", "tx!", ".", "tx" });
         step(new object[] { "Right-click it again, and choose ", "tx", "End", "tx!", ".", "tx" });
-        also(new object[] { "Within 2 minutes, everything’s open. The website block only ever lasts for 2 minutes at a time, and the Gate keeps renewing it, so if the Gate stops for any reason, the block runs out by itself. If the Gate can’t read your statistics for 10 minutes, it opens, too.", "dim" });
-        also(new object[] { "To bring it back, choose ", "dim", "Enable", "tx!", " in the same place, and then ", "dim", "Run", "tx!", ".", "dim" });
+        also(new object[] { "Within 2 minutes, everything’s open. To bring it back, choose ", "dim", "Enable", "tx!", " in the same place, and then ", "dim", "Run", "tx!", ".", "dim" });
         also(new object[] { "To remove it for good,", "tx!", " go to Options > Upkeep > Remove the Gate. It goes right away, and it asks whether to keep your data.", "dim" });
         var go = Ui.Solid("Open Task Scheduler", () => Win.Open("taskschd.msc"), 17); W.Panel(Ui.Rows("* auto", Ui.More(Ui.Scroll(c)), Ui.M(Ui.Cols("* auto 10 auto", null, go, null, Ui.Ghost("Close", W.Shut, 17)), 0, 22)), 760, null, true);
     }

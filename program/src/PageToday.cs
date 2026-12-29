@@ -22,7 +22,7 @@ public class TodayPage : Page {
     };
     static readonly string[] Ends = { "Tsundoku rests.", "Tsundoku settles.", "Tsundoku fades." };
     bool askLock; string flav = "", ending = "", passed = ""; int band = -1; double shownFrac = -1; bool shownFull, wasOpen, seenOpen; DateTime stateAt = DateTime.Now; string stateOf = "";
-    TextBlock brkA, brkB; Grid bossBox; FrameworkElement hero; Btn breakBtn; readonly Random rnd = new Random(); HashSet<string> doneBefore; string doneDay = ""; DateTime breakAt = DateTime.MinValue;
+    TextBlock brkA, brkB, count; Grid bossBox; FrameworkElement hero; Btn breakBtn; readonly Random rnd = new Random(); HashSet<string> doneBefore; string doneDay = ""; DateTime breakAt = DateTime.MinValue;
     public void Fold() { DayView.Reset(); askLock = false; flav = ""; passed = ""; }   // the window closed, so the next look starts in the usual view
     public override void Opened() { Damage(); } public override void Returned() { Damage(); }
 
@@ -35,7 +35,7 @@ public class TodayPage : Page {
 
     public override string Sig() {
         string gs = ""; foreach (var g in Nt.Groups()) gs += g.Id + g.Loose + Math.Floor(g.Min) + "," + g.Chars + Nt.Status(g).State + ";"; string ps = ""; foreach (var x in Proj(S)) ps += x.S("id") + x.S("leftMin") + x.S("shareMin") + x.B("met") + x.S("done") + x.S("err") + x.S("name") + x.S("by") + x.S("kind") + x.B("noFit") + x.A("pending").Count; foreach (var x in S.Os("read")) ps += x.S("key") + Math.Floor(x.N("min")) + x.S("chars") + x.S("marks") + x.S("loose"); var r = S.O("round");
-        return gs + ps + J.Write(S.O("loose"), false) + "|" + DayView.Full + askLock + passed + S.B("fullOpen") + S.B("heldOpen") + S.B("roughOpen") + S.S("roughUntil") + S.B("rough") + S.S("breakState") + S.S("jiten") + S.S("jitenDue") + S.B("jitenMet") + Math.Ceiling(S.N("left")) + "/" + Math.Ceiling(S.N("all")) + r.S("n") + Math.Ceiling(r.N("left")) + r.B("pause") + r.B("last") + S.A("only").Count + J.Write(S.O("amount"), false) + J.Write(S.O("covers"), false).GetHashCode() + (S.O("grammar") == null ? "" : J.Write(S.O("grammar"), false)) + Store.S("ask") + Store.S("fitSeen") + Nt.Err + Nt.Carry().Count + Nt.Ok + S.S("check") + S.S("checkAt") + S.B("trip") + (S.Has("checkinLocal") ? "c" : "") + (int)(Talk.ToMidnight() / 5) + S.B("readathon") + S.S("failOpen") + HealthPage.Late(S).Count;
+        return gs + ps + Press.Sig(S) + J.Write(S.O("loose"), false) + "|" + DayView.Full + askLock + passed + S.B("fullOpen") + S.B("heldOpen") + S.B("roughOpen") + S.S("roughUntil") + S.B("rough") + S.S("breakState") + S.S("jiten") + S.S("jitenDue") + S.B("jitenMet") + Math.Ceiling(S.N("left")) + "/" + Math.Ceiling(S.N("all")) + r.S("n") + Math.Ceiling(r.N("left")) + r.B("pause") + r.B("last") + S.A("only").Count + J.Write(S.O("amount"), false) + J.Write(S.O("covers"), false).GetHashCode() + (S.O("grammar") == null ? "" : J.Write(S.O("grammar"), false)) + Store.S("ask") + Store.S("fitSeen") + Nt.Err + Nt.Carry().Count + Nt.Ok + S.S("check") + S.S("checkAt") + S.B("trip") + (S.Has("checkinLocal") ? "c" : "") + (int)(Talk.ToMidnight() / 5) + S.B("readathon") + S.S("failOpen") + HealthPage.Late(S).Count;
     }
 
     public override UIElement Build() {
@@ -52,11 +52,12 @@ public class TodayPage : Page {
 
     // ---- the top card: what to do ----
     FrameworkElement Hero() {
-        bool open = S.B("fullOpen") && !S.B("heldOpen"), held = S.B("heldOpen"), rough = S.B("roughOpen"), ra = S.B("readathon"), full = DayView.Full, fight = false; double left = S.N("left"); var a = DayView.Now(S); var only = DayView.Only(S); var r = S.O("round"); var top = new StackPanel(); var low = new StackPanel(); bossBox = new Grid();
+        bool open = S.B("fullOpen") && !S.B("heldOpen"), held = S.B("heldOpen"), rough = S.B("roughOpen"), ra = S.B("readathon"), full = DayView.Full, fight = false, hand = Press.On(S), done = Press.Of(S).B("done"); double left = S.N("left"); var a = DayView.Now(S); var only = DayView.Only(S); var r = S.O("round"); var top = new StackPanel(); var low = new StackPanel(); bossBox = new Grid();
         Action<string, string> head = (x, y) => top.Children.Add(Ui.Mixed(34, x, open || held || rough ? "green!" : "tx!", y != "" ? " " + y : "", "dim")); Action<UIElement> say = x => top.Children.Add(Ui.M(x, 0, 4)); string until = S.Has("readathonUntil") ? Dt.Fmt(S.T("readathonUntil").Value, "ddd h:mm tt") : "your next wake-up";
         if (full && only.Count > 0 && !S.A("only").Contains(a.S("key"))) a = DayView.Asks(S).Find(x => S.A("only").Contains(x.S("key"))) ?? a;   // there's nothing to pick in Full view, so it shows what opens the Gate
         if (S.S("failOpen") != "") { head("Not locking", ""); say(Ui.Tx(S.S("failOpen") + ". Health, in Options, has what to try.", 17, "dim")); }
-        else if (open) { head("Open", "for the day"); if (ending == "") ending = Ends[(int)(DateTime.Today - new DateTime(2026, 1, 1)).TotalDays % 3]; low.Children.Add(Ui.Tx(ending, 26, "tx", true)); low.Children.Add(Ui.M(Ui.Tx("Its stories are yours.", 19, "dim"), 0, 4)); }
+        else if (open && hand && !done) { head("Open", "until you shut it"); low.Children.Add(Ui.Tx("Tsundoku, the Unread", 19, "tx", true)); low.Children.Add(Ui.M(Ui.Tx("It’s asleep on its hoard…", 17, "dim"), 0, 4)); }
+        else if (open) { head("Open", hand ? "until you shut it again" : "for the day"); if (ending == "") ending = Ends[(int)(DateTime.Today - new DateTime(2026, 1, 1)).TotalDays % 3]; low.Children.Add(Ui.Tx(ending, 26, "tx", true)); low.Children.Add(Ui.M(Ui.Tx("Its stories are yours.", 19, "dim"), 0, 4)); }
         else if (held) {
             head("Open", "until you sleep"); string mw = Talk.MidWords(S, false); if (askLock) say(Ui.Wrap(Ui.M(Ui.Tx("Lock it until today's reading is done?", 17), 0, 2, 8), Ui.Link("Lock it", () => { askLock = false; Send("lockNow"); Again(); }, 16), Ui.Link("Never mind", () => { askLock = false; Again(); }, 16)));
             else say(Ui.Wrap(Ui.M(Ui.Tx(Dt.Weekday(DateTime.Now) + "'s reading can start whenever you like." + (mw != "" ? " " + mw : ""), 17, "dim"), 0, 2, 8), Ui.Link("Lock it now", () => { askLock = true; Again(); }, 16)));
@@ -64,7 +65,7 @@ public class TodayPage : Page {
         else if (rough) { head("Open", "until " + Dt.Time(S.T("roughUntil").Value)); say(Ui.Tx("Today only asks for 15m of anything, whenever you're ready.", 17, "dim")); }
         else if (left > 0) {
             fight = true; double all = S.N("all"), day = Math.Max(0.02, Math.Min(1, left / Math.Max(1, all))), bar = full ? day : Paused ? 0 : Math.Min(1, r.N("left") / Math.Max(0.1, r.N("size")));
-            if (full) top.Children.Add(Ui.Mixed(34, Up(left), "acc!", " left today", "dim")); else if (Paused) top.Children.Add(Ui.Mixed(34, "5m done", "green!"));
+            if (full) top.Children.Add(Ui.Mixed(34, Up(left), "acc!", hand ? " left until it opens" : " left today", "dim")); else if (Paused) top.Children.Add(Ui.Mixed(34, "5m done", "green!"));
             else { double n = r.B("pause") ? r.N("size") : r.N("left"); bool whole = Math.Ceiling(n - 0.02) >= Math.Ceiling(r.N("size") - 0.02); if (r.B("pause")) bar = 1; top.Children.Add(Ui.Mixed(34, (r.B("last") ? "Last " : "") + Up(n), "acc!", whole || r.B("last") ? " of " : " more of ", "dim", a.S("name"), "tx!")); }
             if (only.Count > 0 && !S.A("only").Contains(a.S("key"))) say(Ui.Tx("This still earns break time, but only " + Words.List(only) + (only.Count == 1 ? " opens" : " open") + " the Gate now.", 17, "acc"));
             if (ra) say(Ui.Tx("Readathon: breaks only, until " + until + ".", 16, "acc"));
@@ -81,7 +82,7 @@ public class TodayPage : Page {
     // The morning check and Jiten: two small ticks, or Jiten's count while cards are due.
     FrameworkElement Checks() {
         var h = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center }; Func<bool, string, string, FrameworkElement> one = (yes, s, col) => { var t = Ui.Even(Ui.Tx(s, 16, col)); t.TextWrapping = TextWrapping.NoWrap; return Ui.H(yes ? Ui.M(Ui.TickMark("green", 1.05), 0, 0, 10) : null, t); };
-        if (S.S("check") != "" || S.Has("checkAt")) { var t = S.T("checkAt"); h.Children.Add(Ui.M(one(t != null, (S.S("check") == "" ? "Morning check" : S.S("check")) + " · " + (t == null ? "not ticked" : (t.Value.Date == DateTime.Today ? "" : Dt.Fmt(t.Value, "ddd") + " ") + Dt.Time(t.Value)), "dim"), 24)); }
+        if (!Press.On(S) && (S.S("check") != "" || S.Has("checkAt"))) { var t = S.T("checkAt"); h.Children.Add(Ui.M(one(t != null, (S.S("check") == "" ? "Morning check" : S.S("check")) + " · " + (t == null ? "not ticked" : (t.Value.Date == DateTime.Today ? "" : Dt.Fmt(t.Value, "ddd") + " ") + Dt.Time(t.Value)), "dim"), 24)); }
         if (Talk.JitenOff(S)) return h; string j = S.S("jiten"); if (j == "done") { h.Children.Add(Ui.M(one(true, "Jiten", "dim"), 24)); return h; }
         var b = new Btn(Ui.H(one(false, "Jiten", "dim"), Ui.M(Ui.Even(Ui.Tx(j == "due" ? S.S("jitenDue") + " due" : "can't check", 16, j != "due" ? "dim" : Talk.JitenNeeded(S) ? "red" : "tx", j == "due")), 8)), null, "hover", null, 8, new Thickness(8, 4, 8, 5)) { ToolTip = Ui.Tip((j == "due" ? "Before midnight, in " + Words.HmPlain(Talk.ToMidnight()) + ". " : "") + "Click to check again.") }; AutomationProperties.SetName(b, "Jiten"); b.Click += () => Send("refreshJiten"); h.Children.Add(Ui.M(b, 16)); return h;
     }
@@ -99,7 +100,7 @@ public class TodayPage : Page {
     // Something got done, or the gate opened, while this was on screen.
     void Cheers() {
         var now = new HashSet<string>(); foreach (var x in Proj(S)) if (x.Has("done") || (x.S("mode") != "open" && x.B("met") && x.B("today") && x.N("due") > 0)) now.Add(x.S("id")); if (S.S("jiten") == "done") now.Add("jiten"); for (int i = S.O("round").I("n"); i > 0; i--) now.Add("5m" + i); if (S.N("left") <= 0) now.Add("amount"); bool open = S.B("fullOpen") && !S.B("heldOpen"); string d = S.S("calDate"); bool firstLook = doneBefore == null || doneDay != d;
-        if (!firstLook && W.Seen) { bool any = false; foreach (var x in now) if (!doneBefore.Contains(x)) any = true; if (open && !wasOpen && seenOpen) { var h = hero; W.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => { W.Grand(); Ui.FadeIn(h, 1.6); })); } else if (any) { var h = hero; W.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => W.Burst(h, 46, 460))); } } doneBefore = now; doneDay = d; wasOpen = open; seenOpen = true;
+        if (!firstLook && W.Seen) { bool any = false; foreach (var x in now) if (!doneBefore.Contains(x)) any = true; if (open && !wasOpen && seenOpen && (!Press.On(S) || Press.Of(S).B("done"))) { var h = hero; W.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => { W.Grand(); Ui.FadeIn(h, 1.6); })); } else if (any) { var h = hero; W.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => W.Burst(h, 46, 460))); } } doneBefore = now; doneDay = d; wasOpen = open; seenOpen = true;
     }
 
     // ---- the card underneath: what's been read ----
@@ -153,12 +154,19 @@ public class TodayPage : Page {
 
     // ---- the two buttons, with the bank on the first ----
     UIElement Bottom() {
-        bool open = S.B("fullOpen") || S.B("roughOpen"); int tall = tight ? 50 : 56; var end = Ui.Ghost("End the day", () => W.Go("bed"), 19); end.MinHeight = tall; brkA = null; if (open) return end; string br = S.S("breakState"); bool can = br != "none" || (!Talk.JitenNeeded(S) && S.N("bankSec") >= 30); string ink = br == "none" ? "tx" : "ink"; brkA = Ui.Mid("", 19, ink, true); brkB = Ui.Mid("", 18, br == "none" ? "dim" : "ink", false); var lab = Ui.H(brkA, brkB); lab.HorizontalAlignment = HorizontalAlignment.Center;
-        breakBtn = br == "none" ? new Btn(lab, "well", "hover", "acc", 12, new Thickness(18, 9, 18, 10)) : new Btn(lab, "acc", "glow", "acc", 12, new Thickness(18, 9, 18, 10)); breakBtn.Click += Break; AutomationProperties.SetName(breakBtn, br == "running" ? "Back to reading" : br == "starting" ? "Never mind" : "Take a break"); breakBtn.MinHeight = tall; breakBtn.Enabled = can; if (!can) breakBtn.Opacity = 0.75; return Ui.Cols("* 14 *", breakBtn, null, end);
+        bool open = S.B("fullOpen") || S.B("roughOpen"); int tall = tight ? 50 : 56; var end = Ui.Ghost("End the day", () => W.Go("bed"), 19); end.MinHeight = tall; brkA = count = null; bool hand = Press.On(S); if (hand && open) return S.S("failOpen") != "" ? new Grid() : (UIElement)Button(tall); if (open) return end; string br = S.S("breakState"); bool can = br != "none" || (!Talk.JitenNeeded(S) && S.N("bankSec") >= 30); string ink = br == "none" ? "tx" : "ink"; brkA = Ui.Mid("", 19, ink, true); brkB = Ui.Mid("", 18, br == "none" ? "dim" : "ink", false); var lab = Ui.H(brkA, brkB); lab.HorizontalAlignment = HorizontalAlignment.Center;
+        breakBtn = br == "none" ? new Btn(lab, "well", "hover", "acc", 12, new Thickness(18, 9, 18, 10)) : new Btn(lab, "acc", "glow", "acc", 12, new Thickness(18, 9, 18, 10)); breakBtn.Click += Break; AutomationProperties.SetName(breakBtn, br == "running" ? "Back to reading" : br == "starting" ? "Never mind" : "Take a break"); breakBtn.MinHeight = tall; breakBtn.Enabled = can; if (!can) breakBtn.Opacity = 0.75; if (hand) return breakBtn; return Ui.Cols("* 14 *", breakBtn, null, end);
+    }
+    // "Only when I press the button": it has the bottom of the page to itself, and it's where breaks are once it's shut.
+    Btn Button(int tall) {
+        var p = Press.Of(S); bool going = p.Has("in"); string ink = going ? "ink" : "tx"; var a = Ui.Mid(going ? "Leave it open" : "Shut the Gate", 19, ink, true); var b = Ui.Mid(going ? "" : "until I’ve read for " + Words.HmPlain(p.N("need")) + (p.B("jiten") ? ", and done my Jiten reviews" : ""), 18.5, ink, false); b.Margin = new Thickness(going ? 14 : 8, b.Margin.Top, 0, b.Margin.Bottom); if (going) count = b;
+        var lab = Ui.H(a, b); lab.HorizontalAlignment = HorizontalAlignment.Center; var btn = new Btn(lab, going ? "acc" : "well", going ? "glow" : "hover", "acc", 12, new Thickness(18, 9, 18, 10)) { MinHeight = tall }; AutomationProperties.SetName(btn, a.Text);
+        btn.Click += () => { if ((DateTime.Now - breakAt).TotalSeconds < 1) return; breakAt = DateTime.Now; if (going) Send("pressBack"); else if (p.B("first") || Press.Nothing(S)) Press.Ask(W); else Send("press"); }; return btn;
     }
     void Break() { if ((DateTime.Now - breakAt).TotalSeconds < 2) return; breakAt = DateTime.Now; Send(S.S("breakState") == "none" ? "breakStart" : "breakStop"); }
     static string Clock(double s) { int n = (int)Math.Max(0, Math.Floor(s)); return n >= 3600 ? n / 3600 + ":" + (n / 60 % 60).ToString("00") + ":" + (n % 60).ToString("00") : n / 60 + ":" + (n % 60).ToString("00"); }
     public override void Live() {
+        if (S != null && count != null) { double l = Press.Of(S).N("in") - (DateTime.Now - (S.T("updated") ?? DateTime.Now)).TotalSeconds; string w = l > 0.4 ? "Shuts in " + Math.Ceiling(l) + "s" : "Shutting it now…"; if (count.Text != w) count.Text = w; }
         if (brkA == null || S == null) return; if (stateOf != S.S("updated")) { stateOf = S.S("updated"); stateAt = S.T("updated") ?? DateTime.Now; } double since = (DateTime.Now - stateAt).TotalSeconds; string br = S.S("breakState"), a, b; double r = S.N("earnRate"), bank = S.N("bankSec");
         if (br == "running") { a = "Back to reading"; b = Clock(bank - since) + " left"; } else if (br == "starting") { double l = S.N("breakStartsInSec") - since; a = "Never mind"; b = l > 0 ? "Opens in " + Clock(l) : "Unlocking now…"; }
         else if (Talk.JitenNeeded(S)) { a = "Breaks open once Jiten is at 0"; b = bank >= 30 ? Words.HmPlain(bank / 60) : ""; } else { a = "Take a break"; b = bank >= 30 ? (bank < 60 ? Clock(bank) : Words.HmPlain(bank / 60)) : r <= 0 ? "Breaks are off" : Math.Round(1 / r) + "m of reading earns 1m"; }

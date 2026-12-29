@@ -10,7 +10,7 @@ Brother, I built that room. I made it for me, and so I made it for you. I'm givi
 
 > **NOTE: This program was coded exclusively by AI.** The ideas, customization options, testing, and kvetching are my own. If that's a dealbreaker, no hard feelings, I get it. This is just so you're aware of what you're putting on your computer.
 
-**[Download it](../../releases/latest)** · [Setting it up](#setting-it-up) · [What it can't stop](#what-it-cant-stop) · [Getting out in an emergency](#getting-out-in-an-emergency)
+**[Download it](../../releases/latest)** · [Setting it up](#setting-it-up) · [When it locks](#when-it-locks) · [Getting out in an emergency](#getting-out-in-an-emergency)
 
 ## Here's the pieces that make it work
 
@@ -24,19 +24,32 @@ You need either Hoshi Reader's desktop app or Game Sentence Miner, so the Gate c
 
 ## Meet your opponent
 
-It's you, legend. The Tsundoku is a monster made from your backlog: every book collecting dust you were totally gonna read, every game that you started for 10 minutes and gave up on even though you said you were gonna get back to it eventually. It hoards stories it will never experience, and your job is to beat it by doing what it can't: Actually Reading. This is the thing standing between you and freedom. Reach your goal for the day, the beast is defeated, and everything opens... until tomorrow.
+It's you, legend. The Tsundoku is a monster made from your backlog: every book collecting dust you were totally gonna read, every game that you started for 10 minutes and gave up on even though you said you were gonna get back to it eventually. It hoards stories it will never experience, and your job is to beat it by doing what it can't: Actually Reading. This is the thing standing between you and freedom. Reach your goal, the beast is defeated, and everything opens... until next time.
 
 ![The Tsundoku: two eyes glaring out from under a book, on top of a heap of other books, with 230,381 HP left](pictures/tsundoku.png)
 
-It has two health bars. The one on your dashboard is just today's reading, and that's the one that opens the Gate. The big one is a long-term goal that you pick yourself. It's just for fun and doesn't block anything on its own, so don't worry if Number Too Big!
+It has two health bars. The one on your dashboard is just what's left to read right now, and that's the one that opens the Gate. The big one is a long-term goal that you pick yourself. It's just for fun and doesn't block anything on its own, so don't worry if Number Too Big!
+
+## When it locks
+
+You pick, and you can change your mind.
+
+- **Only when you press the button.** Nothing's locked until you press **Shut the Gate**, and then it stays shut until you've read enough. If you go to bed first, it's open again in the morning. Use it every night, a few times a week, or whenever you catch yourself refreshing the same website for the tenth time.
+- **Every day.** It's already locked when you wake up, and it opens once you've read enough. You can switch back to the button right away for the first week. After that, it takes 7 days.
+
+![The Today screen with nothing locked: "Open until you shut it," and one long button along the bottom, "Shut the Gate until I've read for 30m"](pictures/button.png)
+
+So play around with it! Nothing locks until you tell it to, and if you hate it, you can remove the whole thing from Options.
 
 ## The main loop
 
-Your day starts when you press **Start the day**, and it doesn't care if that's 7am or 7pm. This is certified Sleep Disaster Gremlin-friendly. You can add an optional extra box that has to be ticked for things like taking your medication, doing Anki, whatever you want. When you're going to bed, press **End the day**, or just shut your computer down.
+If you went with the button, you press it, you read, and that's the whole loop.
+
+If it locks every day, your day starts when you press **Start the day**, and it doesn't care if that's 7am or 7pm. This is certified Sleep Disaster Gremlin-friendly. You can add an optional extra box that has to be ticked for things like taking your medication, doing Anki, whatever you want. When you're going to bed, press **End the day**, or just shut your computer down.
 
 ![The wake-up screen: "Good morning," 30m today, three books, and a box to tick for a glass of water](pictures/morning.png)
 
-Pick how much you'd like to read a day, 15 minutes and above. Any reading counts, and once you've done that much, the Gate opens. Easy as that!
+Either way, you pick how much you'd like to read, 15 minutes and above. Any reading counts, and once you've done that much, the Gate opens. Easy as that!
 
 If you'd like more structure to your day, set up some Projects. You can have three active at a time, to prevent juggling too much and spreading yourself thin. Pick a book or game and however much of it you'd like to read a day. It shows up on the main dashboard screen so you always know what's on your plate.
 
@@ -55,10 +68,8 @@ If you're into deadlines, you can set one, but it's not required by any means. T
 
 ## Blocking
 
-- **Websites:** Cold Turkey does this part with an extension for every browser you use. Pick one of your own blocks for the Gate to turn on and off. If you don't want to go through the hassle, my version blocks the whole internet, so be careful.
-- **Programs:** the Gate does this part. Pick what distracts you from the list, and it automatically closes whenever the lock is active. If it's already open when you add it, you get 2 minutes to finish up. **Save your shit twice, or it will get nuked.**
-
-Adding a program is instant, but you get a 10-minute grace period if you make a mistake. You can't take it off after that until you're done reading for the day.
+- **Websites:** Cold Turkey does this part with an extension for every browser you use. Pick one of your own blocks for the Gate to turn on and off. If you don't want to go through the hassle, my version blocks the whole internet.
+- **Programs:** the Gate does this part. Pick what distracts you from the list, and it automatically closes whenever the lock is active. If it's already open, you get 2 minutes to finish up. **Save your shit twice, or it will get nuked.** You can take a program off the list whenever the Gate's open. It never closes Hoshi Reader, Game Sentence Miner, OBS, a screen reader, or a part of Windows.
 
 ## Breaks
 
@@ -72,11 +83,11 @@ Nearly every aspect of the Gate's look, feel, and function can be customized. Se
 
 ![The same Today screen in all ten rooms, a slice of each: Onibi, Hanami, Chaya, Onsen, Rokushou, Ramune, Hoshizora, Tomoshibi, Tasogare, and Naraku](pictures/rooms.png)
 
-![Options, Rules: breaks, Jiten reviews, the morning check, the reminder before midnight, both check-ins, and Readathons](pictures/rules.png)
+![Options, Rules: when it locks, breaks, Jiten reviews, the morning check, the reminder before midnight, both check-ins, and Readathons](pictures/rules.png)
 
 Because I'm blind, there's bigger text options, and you can turn the decorations and animations down or off.
 
-**Making the rules stricter happens right away. Making them easier takes 7 days.** That goes for longer breaks, dropping the Jiten requirement, and the morning check. You can always change your mind before the week is up.
+**Making the rules stricter happens right away. Making them easier takes 7 days.** You can always change your mind before the week is up.
 
 **A reminder before midnight:** Optional and off by default. If you've still got Jiten reviews or nothing logged on NihongoTracker, it pops up once to let you know.
 
@@ -96,7 +107,7 @@ Because I'm blind, there's bigger text options, and you can turn the decorations
 
 **ゆる読み** "Loose reading": reading without stopping to look anything up. Skim, skip the boring bits, jump around, and reread. The Tadoku method for some folks, "Swiss cheesing" for AJATT oldheads. This is made for perfectionists who literally have to train themselves to be chill with sloppiness. (In other words: me <3) You can mark any session or a whole book as ゆる読み, as long as that book doesn't have a deadline or a daily amount. Its time counts for the day like everything else, but not its characters, since there's no way of knowing what actually got read.
 
-**Rough patch check-in:** Optional and off by default. After 3 days in a row under 15 minutes of reading, something might have gone wrong, so the Gate opens a short little flowchart to check in with you. It asks if you've eaten and slept, and offers some solutions to try if you're Going Through It. (+ jokes, I hope it makes you smile.) You can stop whenever, and it opens the Gate for an hour to give you some chill time. Obviously, no program is going to cure mental illness, but it's my hope that offering some low-pressure, compassionate questions can make it easier to look after yourself.
+**Rough patch check-in:** Optional and off by default, for when it locks every day. After 3 days in a row under 15 minutes of reading, something might have gone wrong, so the Gate opens a short little flowchart to check in with you. It asks if you've eaten and slept, and offers some solutions to try if you're Going Through It. (+ jokes, I hope it makes you smile.) You can stop whenever, and it opens the Gate for an hour to give you some chill time. Obviously, no program is going to cure mental illness, but it's my hope that offering some low-pressure, compassionate questions can make it easier to look after yourself.
 
 ![The rough patch check-in: "How are you feeling?"](pictures/check-in.png)
 
@@ -104,35 +115,25 @@ Because I'm blind, there's bigger text options, and you can turn the decorations
 
 You need Windows 10 or 11, and either Hoshi Reader's desktop app or Game Sentence Miner. Everything else is optional.
 
-1. [Download ReadingGate.exe](../../releases/latest), and open it. Your browser might say that it isn't commonly downloaded. If it does, choose **Keep**.
-2. **Windows will warn you about it,** because it isn't signed. A certificate costs money, and this is free. If you're fine with that, click **More info**, then **Run anyway**. If there's no **Run anyway**, your computer has Windows 11's Smart App Control on, and that doesn't let unsigned programs through at all. You can turn it off in Windows Security > App & browser control, but whether it's worth it is up to you.
-3. It asks you one thing at a time, and nothing is locked until you've pressed the last button. From then on, it starts with Windows, and sits next to the clock.
+1. [Download ReadingGate.exe](../../releases/latest), and open it. If your browser says that it isn't commonly downloaded, choose **Keep**.
+2. **Windows will warn you about it,** because it isn't signed. A certificate costs money, and this is free. If you're fine with that, click **More info**, then **Run anyway**. (If there's no **Run anyway**, that's Windows 11's Smart App Control, which doesn't let unsigned programs through at all. It's in Windows Security > App & browser control, and whether to turn it off is up to you.)
+3. It asks you one thing at a time, and then it sits next to the clock and starts with Windows.
 
 There's nothing else to install, and it never asks to be an administrator. If you'd rather build it yourself, run `program\build.ps1`, which uses the compiler that comes with Windows.
 
 ## What it can't stop
 
-You. It's built to support your habits, but it's not bulletproof on its own.
-
-- Ending it in Task Manager stops it for up to a minute. Windows starts it again afterwards.
-- Renaming a program's .exe file gets past the program lock.
-- It can't close anything that's running as an administrator.
-- You can lower your daily amount in Options whenever you want, and it applies immediately.
-- It never closes Hoshi Reader, Game Sentence Miner, OBS, a screen reader, or a part of Windows.
-
-If you need something that you really can't get around, Cold Turkey Pro is made for that. One-time payment, no subscription, and it makes itself super hard to tamper with. If you find yourself constantly wriggling out of your commitments (like me <3), it's worth the purchase.
+You. It's built to support your habits, but it's not bulletproof on its own, and if you really want to weasel out of it, you'll find a way. If you need something that you really can't get around, Cold Turkey Pro is made for that. One-time payment, no subscription, and it makes itself super hard to tamper with. If you find yourself constantly wriggling out of your commitments (like me <3), it's worth the purchase.
 
 ## Getting out in an emergency
 
-Something urgent came up, or the Gate has gone wrong. You're not trapped forever. **The same steps are in the program, too,** in Options > Upkeep, in case this page is blocked along with everything else.
+Something urgent came up, or the Gate has gone wrong. You're not trapped forever. **The same steps are in the program, too,** in Options > Upkeep.
 
 1. Open **Task Scheduler** (press the Windows key, and type its name).
 2. Click **Task Scheduler Library** on the left, find **Reading Gate**, right-click it, and choose **Disable**.
 3. Right-click it again, and choose **End**.
 
-Within 2 minutes, everything's open. The website block only ever lasts for 2 minutes at a time, and the Gate keeps renewing it, so if the Gate stops for any reason, the block runs out by itself. If the Gate can't read your statistics for 10 minutes, it opens, too.
-
-To bring it back, choose **Enable** in the same place, and then **Run**.
+Within 2 minutes, everything's open. To bring it back, choose **Enable** in the same place, and then **Run**.
 
 **To remove it for good,** go to Options > Upkeep > Remove the Gate. It goes right away, and it asks whether to keep your data.
 
