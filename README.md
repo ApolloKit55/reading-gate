@@ -15,7 +15,7 @@ Brother, I built that room. I made it for me, and so I made it for you. I'm givi
 ## Here's the pieces that make it work
 
 - **[Cold Turkey](https://getcoldturkey.com).** A website and application blocker to keep distractions out of reach. It does the hard part of making it a real pain to weasel your way out of reading. You can just pick the time-wasters and leave the rest open, or you can use my thermonuclear draconian method, blocking **everything** except the absolute bare minimum (the Gate can set that one up for you). The free version is all you need, since the Gate closes applications by itself. Pro is a one-time payment, if you want to support the developer or you need something tougher.
-- **Hoshi Reader.** ([Desktop](https://github.com/Manhhao/Hoshi-Reader-Desktop), [Android](https://github.com/HuangAntimony/Hoshi-Reader-Android), and [iPhone](https://github.com/Manhhao/Hoshi-Reader)) Reading software specifically designed for Japanese books. It keeps statistics of everything you read, offers dictionary look-ups, syncs your place if you read on another device, the works. The Gate goes by the desktop version's statistics, so that's the one you need. Reading on your phone or tablet still counts, as soon as it syncs and you open Hoshi on your computer.
+- **Hoshi Reader.** ([Desktop](https://github.com/Manhhao/Hoshi-Reader-Desktop), [Android](https://github.com/HuangAntimony/Hoshi-Reader-Android), and [iPhone](https://github.com/Manhhao/Hoshi-Reader)) A Japanese ebook reader. It keeps statistics of everything you read, offers dictionary look-ups, syncs your place if you read on another device, the works. The Gate goes by the desktop version's statistics, so that's the one you need. Reading on your phone or tablet still counts, as soon as it syncs and you open Hoshi on your computer.
 - **[Game Sentence Miner](https://github.com/bpwhelan/GameSentenceMiner).** For video games and visual novels. It offers text hooking, OCR, a pop-up dictionary on hover, and statistics for everything you read. If you're into Anki, it creates one-click vocab flashcards, and it supports Jiten Reader for SRS while you read.
 - **[Jiten](https://jiten.moe).** SRS flashcards, vocabulary, length, and difficulty information for JP media. You can make finishing your reviews a requirement to unlock anything.
 - **[NihongoTracker](https://nihongotracker.app).** For logging your sessions. The information is filled in automatically from your reading data, and you can add notes or commentary straight from the Reading Gate if you want.
@@ -32,7 +32,7 @@ It has two health bars. The one on your dashboard is just what's left to read ri
 
 ## When it locks
 
-You pick, and you can change your mind.
+Up to you, and not set in stone. I designed it to turn my entire computer into a paperweight for as long as it takes to get me to read, but I respect that not everyone needs my level of intervention, so you can be less insane about it if you just need the occasional push. The options you get are:
 
 - **Only when you press the button.** Nothing's locked until you press **Shut the Gate**, and then it stays shut until you've read enough. If you go to bed first, it's open again in the morning. Use it every night, a few times a week, or whenever you catch yourself refreshing the same website for the tenth time.
 - **Every day.** It's already locked when you wake up, and it opens once you've read enough. You can switch back to the button right away for the first week. After that, it takes 7 days.
@@ -43,9 +43,9 @@ So play around with it! Nothing locks until you tell it to, and if you hate it, 
 
 ## The main loop
 
-If you went with the button, you press it, you read, and that's the whole loop.
+If you went with the button, you press it, you read, and there's nothing more to it.
 
-If it locks every day, your day starts when you press **Start the day**, and it doesn't care if that's 7am or 7pm. This is certified Sleep Disaster Gremlin-friendly. You can add an optional extra box that has to be ticked for things like taking your medication, doing Anki, whatever you want. When you're going to bed, press **End the day**, or just shut your computer down.
+Otherwise, it wakes up when you do, and it doesn't care if that's 7am or 7pm. This is certified Sleep Disaster Gremlin-friendly. You get an overview of what to read and a button to **Start the day.** You can add an optional extra box that has to be ticked for things like taking your medication, doing Anki, whatever you want. When you're going to bed, press **End the day**, or just shut your computer down.
 
 ![The wake-up screen: "Good morning," 30m today, three books, and a box to tick for a glass of water](pictures/morning.png)
 
