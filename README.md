@@ -8,17 +8,17 @@ Brother, I built that room. I made it for me, and so I made it for you. I'm givi
 
 ![The Today screen: 22m left today, a health bar for the Tsundoku, and three books with how much of each has been read](pictures/today-full.png)
 
-> **NOTE: This program was coded exclusively by AI.** The ideas, customization options, testing, and kvetching are my own. If that's a dealbreaker, no hard feelings, I get it. This is just so you're aware of what you're putting on your computer.
+> **NOTE: This program was coded exclusively by AI.** The ideas, customization options, testing, and kvetching are my own. If that's a dealbreaker, no hard feelings, I get it. This is so you can make an informed decision.
 
 **[Download it](../../releases/latest)** · [Setting it up](#setting-it-up) · [When it locks](#when-it-locks) · [Getting out in an emergency](#getting-out-in-an-emergency)
 
 ## Here's the pieces that make it work
 
-- **[Cold Turkey](https://getcoldturkey.com).** A website and application blocker to keep distractions out of reach. It does the hard part of making it a real pain to weasel your way out of reading. You can just pick the time-wasters and leave the rest open, or you can use my thermonuclear draconian method, blocking **everything** except the absolute bare minimum (the Gate can set that one up for you). The free version is all you need, since the Gate closes applications by itself. Pro is a one-time payment, if you want to support the developer or you need something tougher.
+- **[Cold Turkey](https://getcoldturkey.com).** A website and application blocker to keep distractions out of reach. It does the hard part of making it a pain in the ass to avoid reading. You can just pick the time-wasters and leave the rest open, or you can use my thermonuclear draconian method, blocking **everything** except the absolute bare minimum (the Gate can set that one up for you). The free version is all you need, since the Gate closes applications by itself. Pro is a one-time payment, if you want to support the developer or you need something tougher that's tamper-proof.
 - **Hoshi Reader.** ([Desktop](https://github.com/Manhhao/Hoshi-Reader-Desktop), [Android](https://github.com/HuangAntimony/Hoshi-Reader-Android), and [iPhone](https://github.com/Manhhao/Hoshi-Reader)) A Japanese ebook reader. It keeps statistics of everything you read, offers dictionary look-ups, syncs your place if you read on another device, the works. The Gate goes by the desktop version's statistics, so that's the one you need. Reading on your phone or tablet still counts, as soon as it syncs and you open Hoshi on your computer.
 - **[Game Sentence Miner](https://github.com/bpwhelan/GameSentenceMiner).** For video games and visual novels. It offers text hooking, OCR, a pop-up dictionary on hover, and statistics for everything you read. If you're into Anki, it creates one-click vocab flashcards, and it supports Jiten Reader for SRS while you read.
 - **[Jiten](https://jiten.moe).** SRS flashcards, vocabulary, length, and difficulty information for JP media. You can make finishing your reviews a requirement to unlock anything.
-- **[NihongoTracker](https://nihongotracker.app).** For logging your sessions. The information is filled in automatically from your reading data, and you can add notes or commentary straight from the Reading Gate if you want.
+- **[NihongoTracker](https://nihongotracker.app).** For logging your sessions. The information is filled in automatically from your reading data, and you can add notes or commentary straight from the Reading Gate.
 
 You need either Hoshi Reader's desktop app or Game Sentence Miner, so the Gate can see that you've read. Everything else is optional.
 
@@ -28,38 +28,34 @@ It's you, legend. The Tsundoku is a monster made from your backlog: every book c
 
 ![The Tsundoku: two eyes glaring out from under a book, on top of a heap of other books, with 230,381 HP left](pictures/tsundoku.png)
 
-It has two health bars. The one on your dashboard is just what's left to read right now, and that's the one that opens the Gate. The big one is a long-term goal that you pick yourself. It's just for fun and doesn't block anything on its own, so don't worry if Number Too Big!
-
 ## When it locks
 
 Up to you, and not set in stone. I designed it to turn my entire computer into a paperweight for as long as it takes to get me to read, but I respect that not everyone needs my level of intervention, so you can be less insane about it if you just need the occasional push. The options you get are:
 
-- **Only when you press the button.** Nothing's locked until you press **Shut the Gate**, and then it stays shut until you've read enough. If you go to bed first, it's open again in the morning. Use it every night, a few times a week, or whenever you catch yourself refreshing the same website for the tenth time.
-- **Every day.** It's already locked when you wake up, and it opens once you've read enough. You can switch back to the button right away for the first week. After that, it takes 7 days.
+- **Only when you press the button.** Nothing's locked until you press **Shut the Gate**, and then it stays shut until you've read enough. If you go to bed first, it's open again in the morning. Be the master of your own destiny and use it when you need it.
+- **Every day.** For when you can't give yourself the choice. It's already locked when you wake up, and it opens once you've read enough. You can switch freely between the two for the first week to see which one works best for you. After that, it takes 7 days to make sure you really want it.
+
+It can feel like a big commitment, so I want to take as much doubt and worry out of the process as I can. If it sucks, hit the bricks. You can uninstall right from the Options menu, so play around with it and see how it feels.
 
 ![The Today screen with nothing locked: "Open until you shut it," and one long button along the bottom, "Shut the Gate until I've read for 30m"](pictures/button.png)
-
-So play around with it! Nothing locks until you tell it to, and if you hate it, you can remove the whole thing from Options.
 
 ## The main loop
 
 If you went with the button, you press it, you read, and there's nothing more to it.
 
-Otherwise, it wakes up when you do, and it doesn't care if that's 7am or 7pm. This is certified Sleep Disaster Gremlin-friendly. You get an overview of what to read and a button to **Start the day.** You can add an optional extra box that has to be ticked for things like taking your medication, doing Anki, whatever you want. When you're going to bed, press **End the day**, or just shut your computer down.
+Otherwise, it wakes up when you do, and it doesn't care if that's 7am or 7pm. This is certified Sleep Disaster Gremlin-friendly. You get an overview of what's on the docket and a button to **Start the day.** You can add an optional extra box that has to be ticked for things like taking your medication, doing Anki, whatever you want. When you're going to bed, press **End the day**, or just shut your computer down.
 
 ![The wake-up screen: "Good morning," 30m today, three books, and a box to tick for a glass of water](pictures/morning.png)
 
-Either way, you pick how much you'd like to read, 15 minutes and above. Any reading counts, and once you've done that much, the Gate opens. Easy as that!
+If you'd like more structure than "read whatever", set up some Projects. You can have three active at a time, to prevent juggling too much and spreading yourself thin. Pick a book or game and however much of it you'd like to read a day. It shows up on the main dashboard screen so you always know what's on your plate.
 
-If you'd like more structure to your day, set up some Projects. You can have three active at a time, to prevent juggling too much and spreading yourself thin. Pick a book or game and however much of it you'd like to read a day. It shows up on the main dashboard screen so you always know what's on your plate.
-
-If you're into deadlines, you can set one, but it's not required by any means. The commitment level is adjustable; getting ahead can give you days off or a lighter load, and missing a day doesn't punish you or make you do double the next, it just balances the remaining workload across however many days are left. The whole point is making things easier to achieve, not to make you feel like shit.
+You can set a deadline if you're into those, but it's not required by any means. The commitment level is adjustable; getting ahead can give you days off or a lighter load, and missing a day doesn't punish you or make you do double the next, it just balances the remaining workload across however many days are left. The whole point is making things easier to achieve, not to make you feel like shit.
 
 ![The Projects screen: three books on the go, one waiting, and three finished](pictures/projects.png)
 
 **You get the choice of how hard you want to go:**
 
-- **Firm:** the Gate stays shut until you've finished what's assigned for the day. These are your challenge runs or book clubs with a set deadline. Making one easier takes 7 days, so you can't let one impulse derail your plans. If you fall too far behind for whatever reason and won't be able to make it, you can pick a new date, switch to Flexible, or shelve it right away, no waiting.
+- **Firm:** the Gate stays shut until you've finished what's required for the day. These are your challenge runs or book clubs with a set deadline. Making it easier only takes effect after 7 days, so you can't let one impulse derail your plans. If you fall too far behind for whatever reason and won't be able to make it, you can pick a new date, switch to Flexible, or shelve it right away, no waiting.
 - **Flexible:** any reading opens the Gate. Getting too far behind just means the date moves by itself, and the daily share goes back to what it was.
 
 **If the idea of a bunch of quotas staring at you is scary and overwhelming:** Gentle view shows you one title and only ever asks for 5 minutes at a time. That's all. You can cycle through options and take it in chunks at your own pace. Switching back to Full view for the whole picture is only ever one click away.
@@ -79,13 +75,11 @@ You don't have to do everything in one shot! Any active time spent reading earns
 
 ## Options
 
-Nearly every aspect of the Gate's look, feel, and function can be customized. Set the rules for how restrictive (or not) you want the program to be, and change how much you'd like to read a day whenever you want. Pick between 10 different Room themes, each with their own distinct decoration to make them feel pleasant to read in.
+Nearly every aspect of the Gate's look, feel, and function can be customized. Set the rules for how restrictive (or not) you want the program to be, and change how much you'd like to read a day whenever you want. Pick between 10 different Room themes, each with their own extra bit of flair to make them feel pleasant to read in.
 
 ![The same Today screen in all ten rooms, a slice of each: Onibi, Hanami, Chaya, Onsen, Rokushou, Ramune, Hoshizora, Tomoshibi, Tasogare, and Naraku](pictures/rooms.png)
 
 ![Options, Rules: when it locks, breaks, Jiten reviews, the morning check, the reminder before midnight, both check-ins, and Readathons](pictures/rules.png)
-
-Because I'm blind, there's bigger text options, and you can turn the decorations and animations down or off.
 
 **Making the rules stricter happens right away. Making them easier takes 7 days.** You can always change your mind before the week is up.
 
@@ -97,9 +91,9 @@ Because I'm blind, there's bigger text options, and you can turn the decorations
 
 ![Achievements: tiers for characters read and books finished, and goals that you set a book for](pictures/achievements.png)
 
-**Readathons:** Set aside a day, or just the rest of tonight, for nothing but reading. The Gate stays shut however much you've read, and only opens for breaks. You can book one ahead of time, and once it starts, there's no turning it off early. If you're reading along with friends in a call, take that program off your list before it starts.
+**Readathons:** Lock In Mode. Set aside a day, or just the rest of tonight, for nothing but reading. The Gate stays shut no matter how much you've read, and only opens for breaks until the hour you set. You can book one ahead of time, and once it starts, there's no turning it off early. If you're reading along with friends in a call, take that program off your list before it starts.
 
-**Weekly Check-ins:** Optional and off by default. Each week on the day of your choosing, get a summary of what you read, write out how you feel about your progress, anything that needs attention, and what you hope to accomplish next week.
+**Weekly Check-ins:** Optional and off by default. One day every week (customizable), get a summary of what you read, write out how you feel about your progress, anything that needs attention, and what you hope to accomplish next week.
 
 **Reports:** These make themselves every Wednesday. They're built based on whatever information the Gate has access to, so you can look back on your NihongoTracker session commentary, keep track of your Jiten retention, and see the overall trend of your reading habits across every single week.
 
