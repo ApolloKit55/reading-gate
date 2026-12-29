@@ -1,0 +1,110 @@
+﻿// Reading Gate: All time, the long view. Every week side by side, your whole NihongoTracker and Jiten history, and what it adds up to.
+// It's worked out once for everything and once for each year, so picking a year doesn't take any time.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+
+public class StoryMaker : Facts {
+    readonly List<Jo> weeks = new List<Jo>(); readonly List<Sit> eyes = new List<Sit>(); readonly List<KeyValuePair<DateTime, double>> targets = new List<KeyValuePair<DateTime, double>>(), known = new List<KeyValuePair<DateTime, double>>(); readonly List<Jo> kept = new List<Jo>(); readonly DateTime now;
+    class Sit { public string Book; public DateTime At; public double Min, Ch; }
+    public StoryMaker(Glimpse k) : base(k) {
+        now = k.Now; var days = Engine.WeekDays(); days.Reverse(); foreach (var d in days) { var j = Gate.ReadJo(Engine.WeekFile(d)); if (j != null && j.O("kinds") != null && (j.I("days") == 0 || j.I("days") >= 7)) weeks.Add(j); }
+        // Sittings by eye: what each week saved, and an older list from before the weeks began, if there is one. A loose read has no pace.
+        var loose = new List<Sess>(); foreach (var s in k.Hoshi) if (s.Loose) loose.Add(s); var seen = new HashSet<string>(); Action<string, DateTime, double, double> add = (b, at, m, c) => { b = Name(b); if (m <= 0 || !seen.Add(b + at.ToString("yyyyMMddHHmm", Inv)) || loose.Exists(s => Math.Abs((s.Start - at).TotalMinutes) < 1 && Name(s.Title) == b)) return; eyes.Add(new Sit { Book = b, At = at, Min = m, Ch = c }); };
+        foreach (var w in weeks) foreach (var e in w.Os("eyes")) if (e.T("start") != null) add(e.S("book"), e.T("start").Value, e.N("min"), e.N("ch"));
+        var csv = Gate.Lines(Path.Combine(Gate.Reports, "Hoshi eyes-only sessions.csv")); if (csv.Length > 1) { var h = new List<string>(csv[0].TrimStart('\uFEFF').Split(',')); int b = h.IndexOf("Book"), d = h.IndexOf("Date"), s = h.IndexOf("Start"), m = h.IndexOf("Minutes"), c = h.IndexOf("Characters"); for (int i = 1; i < csv.Length; i++) { var x = csv[i].Split(','); DateTime at; if (b < 0 || d < 0 || s < 0 || m < 0 || c < 0 || x.Length < h.Count || !DateTime.TryParse(x[d] + "T" + x[s], Inv, DateTimeStyles.None, out at)) continue; add(x[b], at, J.Num(x[m]), J.Num(x[c])); } }
+        eyes.Sort((a, b) => a.At.CompareTo(b.At)); foreach (var l in Gate.Lines(Past.F("target-history.tsv"))) { var x = l.Split('\t'); if (x.Length == 2 && Dt.IsDay(x[0])) targets.Add(new KeyValuePair<DateTime, double>(Dt.Of(x[0]), J.Num(x[1]))); }
+        var kw = Gate.ReadJo(Past.F("jiten-known-words.json")); if (kw != null) foreach (var p in kw.Os("points")) if (p.T("date") != null) known.Add(new KeyValuePair<DateTime, double>(p.T("date").Value, p.N("knownWords"))); var rt = Gate.ReadJo(Past.F("jiten-retention.json")); if (rt != null) foreach (var p in rt.Os("weekly")) if (p.T("period") != null && p.O("overall") != null && p.O("overall").N("total") >= 30) kept.Add(p);
+    }
+    double TargetAt(DateTime d) { double v = targets.Count > 0 ? targets[0].Value : Target() > 0 ? Target() : 0.8; foreach (var t in targets) if (t.Key <= d) v = t.Value; return v; }
+    static double Kd(Jo w, string k, string what) { var o = w.O("kinds").O(k); return o == null ? 0 : o.N(what); }
+    static double Time(Jo w) { double n = 0; foreach (var k in WeekMaker.Kinds) n += Kd(w, k, "min"); return n; } static double Ch(Jo w) { double n = 0; foreach (var k in WeekMaker.Kinds) if (k != "loose") n += Kd(w, k, "ch"); return n; }
+    // What a log was: by eye, with audio, a VN, or something the tags don't say. Any tag with "audio" in it counts as one.
+    static string What(Log l) { if (l.Type == "vn" || l.Type == "game") return "vn"; if (l.Type == "audio") return "audio"; return l.Type == "light-novel" || l.Type == "book" || l.Type == "reading" ? l.Kind != "" ? l.Kind : "other" : "other"; }
+    static DateTime WeekOf(Jo w) { return Dt.Of(w.S("start")); } static string Span(Jo w) { return Dt.Short(WeekOf(w)) + " to " + Dt.Short(WeekOf(w).AddDays(6)); }
+
+    public Jo Make() {
+        var ys = new SortedDictionary<int, bool>(); foreach (var l in Logs) if (l.Chars > 0) ys[l.At.Year] = true; foreach (var w in weeks) ys[WeekOf(w).Year] = true; ys[now.Year] = true; var o = new Jo().Set("built", Dt.Iso(now)); var yl = new List<object>(); foreach (var y in ys.Keys) yl.Insert(0, y); o["years"] = yl; var s = new Jo().Set("all", Scope(0)); foreach (var y in ys.Keys) s[y.ToString()] = Scope(y); return o.Set("scopes", s);
+    }
+
+    // ================= one year, or all of them =================
+    Jo Scope(int year) {
+        DateTime a = year == 0 ? DateTime.MinValue : new DateTime(year, 1, 1), b = year == 0 ? DateTime.MaxValue : new DateTime(year + 1, 1, 1); bool over = b <= now; var W = weeks.FindAll(w => WeekOf(w) >= a && WeekOf(w) < b); var L = Logs.FindAll(l => l.At >= a && l.At < b && l.Chars > 0 && !l.Loose); var E = eyes.FindAll(e => e.At >= a && e.At < b); var o = new Jo().Set("year", year).Set("over", over);
+        Road(o, L, a, b, over); var kl = new List<object>(); int first = known.FindIndex(p => p.Value >= 100); if (first >= 0) for (int i = Math.Max(0, first - 1); i < known.Count; i++) if (known[i].Key >= a && known[i].Key < b) kl.Add(new Jo().Set("d", Dt.Day(known[i].Key)).Set("n", known[i].Value)); o["known"] = kl;
+        // Every week of a year. For all time, the latest half a year: past that, the months say it better.
+        var shown = year == 0 && W.Count > 26 ? W.GetRange(W.Count - 26, 26) : W; o["cut"] = shown.Count < W.Count; var wl = new List<object>(); foreach (var w in shown) { var j = new Jo().Set("start", w.S("start")).Set("span", Span(w)).Set("sessions", w.N("sessions")).Set("longest", w.N("longest")).Set("time", Math.Round(Time(w), 1)).Set("chars", Ch(w)); foreach (var k in WeekMaker.Kinds) j.Set(k, Kd(w, k, "min")).Set(k + "Ch", k == "loose" ? 0 : Kd(w, k, "ch")); var gl = new List<object>(); var gs = new List<double>(); foreach (var s in w.Os("starts")) { if (!s.Has("first")) continue; double g = (s.T("first").Value - s.T("woke").Value).TotalMinutes; if (g < 0 || g > 1440) continue; gs.Add(g); gl.Add(new Jo().Set("at", s.S("woke")).Set("gap", Math.Round(g, 1)).Set("kind", s.S("kind"))); } j["gaps"] = gl; if (gs.Count >= 4) j["mid"] = Math.Round(Median(gs), 1); wl.Add(j); } o["weeks"] = wl;
+        var novel = Novel(E); o["novel"] = novel; var vn = Vns(W); o["vns"] = vn; Kept(o, a, b);
+        var F = new List<object>(); Action<string, string> say = (lead, text) => F.Add(new Jo().Set("lead", lead).Set("text", text)); SayRoad(say, L, year, over, a, b);
+        if (!over) SayVolume(say, W); SayGame(say, vn); SayEyes(say, E, novel, over); if (!over) SaySittings(say, W); SayWords(say, year, over, a, b); if (!over) { SayQuiet(say); SayClock(say, W); } o["say"] = F; return o;
+    }
+
+    // Characters by month. Past three years of them, by quarter.
+    void Road(Jo o, List<Log> L, DateTime a, DateTime b, bool over) {
+        var l = new List<object>(); o["road"] = l; if (L.Count == 0) return; var from = new DateTime(L[0].At.Year, L[0].At.Month, 1); var to = over ? b.AddMonths(-1) : new DateTime(now.Year, now.Month, 1); int step = (to.Year - from.Year) * 12 + to.Month - from.Month >= 36 ? 3 : 1; if (step == 3) from = new DateTime(from.Year, (from.Month - 1) / 3 * 3 + 1, 1);
+        for (var m = from; m <= to; m = m.AddMonths(step)) { var e = m.AddMonths(step); var j = new Jo().Set("d", Dt.Day(m)).Set("name", step == 3 ? "Q" + ((m.Month - 1) / 3 + 1) + " " + m.Year : Dt.Fmt(m, "MMMM yyyy")).Set("part", e > now).Set("eyes", 0.0).Set("audio", 0.0).Set("vn", 0.0).Set("other", 0.0); foreach (var x in L) if (x.At >= m && x.At < e) { string k = What(x); j[k] = j.N(k) + x.Chars; } l.Add(j); }
+    }
+    // The book with the most recent run of sittings by eye: at least six, of 5m or more.
+    Jo Novel(List<Sit> E) {
+        var by = new Dictionary<string, List<Sit>>(); foreach (var e in E) if (e.Min >= 5) { if (!by.ContainsKey(e.Book)) by[e.Book] = new List<Sit>(); by[e.Book].Add(e); } List<Sit> best = null; foreach (var l in by.Values) if (l.Count >= 6 && (best == null || l[l.Count - 1].At > best[best.Count - 1].At)) best = l; if (best == null) return null;
+        var pts = new List<object>(); for (int i = 0; i < best.Count; i++) { var near = new List<double>(); for (int k = Math.Max(0, i - 2); k <= Math.Min(best.Count - 1, i + 2); k++) near.Add(Pace(best[k].Min, best[k].Ch)); pts.Add(new Jo().Set("at", Dt.Iso(best[i].At)).Set("pace", Math.Round(Pace(best[i].Min, best[i].Ch))).Set("min", Math.Round(best[i].Min, 1)).Set("mid", Math.Round(Median(near)))); }
+        double m0 = 0, c0 = 0, m1 = 0, c1 = 0; for (int i = 0; i < best.Count; i++) { if (i < 3) { m0 += best[i].Min; c0 += best[i].Ch; } if (i >= best.Count - 4) { m1 += best[i].Min; c1 += best[i].Ch; } } return new Jo().Set("name", best[0].Book).Set("pts", pts).Set("from", Pace(m0, c0)).Set("to", Pace(m1, c1));
+    }
+    // Games with an hour or more in at least two weeks. The three that were read the most.
+    List<object> Vns(List<Jo> W) {
+        var by = new Dictionary<string, Jo>(); for (int i = 0; i < W.Count; i++) foreach (var t in W[i].Os("titles")) { if (t.S("kind") != "vn" || t.N("min") < 60 || t.N("ch") <= 0) continue; string n = Name(t.S("t")); Jo g; if (!by.TryGetValue(n, out g)) by[n] = g = new Jo().Set("name", n).Set("min", 0.0).Set("pts", new List<object>()); g["min"] = g.N("min") + t.N("min"); g.A("pts").Add(new Jo().Set("d", W[i].S("start")).Set("span", Span(W[i])).Set("pace", Math.Round(Pace(t.N("min"), t.N("ch")))).Set("min", t.N("min"))); }
+        var l = new List<Jo>(by.Values); l.RemoveAll(g => g.A("pts").Count < 2); l.Sort((x, y) => y.N("min").CompareTo(x.N("min"))); var o = new List<object>(); foreach (var g in l) if (o.Count < 3) o.Add(g); return o;
+    }
+    int Day4(string d, int i) { int[] a; return Jiten.TryGetValue(d, out a) ? a[i] : 0; }
+    void Kept(Jo o, DateTime a, DateTime b) {
+        var l = new List<object>(); foreach (var p in kept) { var d = p.T("period").Value; if (d < a || d >= b) continue; Jo al = p.O("overall"), y = p.O("young"), m = p.O("mature"); double rev = 0, fresh = 0; for (int i = 0; i < 7; i++) { string k = Dt.Day(d.AddDays(i)); rev += Day4(k, 0); fresh += Day4(k, 1); } l.Add(new Jo().Set("d", Dt.Day(d)).Set("r", al.N("retention") * 100).Set("n", al.N("total")).Set("young", y != null && y.N("total") > 0 ? (object)(y.N("retention") * 100) : null).Set("mature", m != null && m.N("total") > 0 ? (object)(m.N("retention") * 100) : null).Set("target", TargetAt(d) * 100).Set("rev", Math.Round(rev / 7, 1)).Set("fresh", Math.Round(fresh / 7, 1))); } o["kept"] = l;
+        o["target"] = Math.Round(100 * (targets.Count > 0 ? targets[targets.Count - 1].Value : Target()));
+    }
+
+    // ================= what the data says =================
+    static string Big(double n) { return n >= 1e6 ? (n / 1e6).ToString("0.0#", Inv) + " million" : N(Math.Round(n / 1000) * 1000); } static string R100(double n) { return N(Math.Round(n / 100) * 100); }
+    void SayRoad(Action<string, string> say, List<Log> L, int year, bool over, DateTime a, DateTime b) {
+        double all = 0; var by = new Dictionary<string, double> { { "vn", 0 }, { "audio", 0 }, { "eyes", 0 }, { "other", 0 } }; foreach (var l in L) { all += l.Chars; by[What(l)] += l.Chars; } if (all <= 0) return; var parts = new List<string>(); foreach (var x in new[] { "vn|in visual novels", "audio|in books with an audiobook", "eyes|in eyes-only books", "other|in reading with no tag" }) { var y = x.Split('|'); if (by[y[0]] >= all * 0.03) parts.Add((by[y[0]] >= 1e6 ? "about " : "") + Big(by[y[0]]) + " " + y[1]); }
+        string t = N(all) + " characters logged on NihongoTracker " + (year == 0 ? "since " + Dt.Fmt(L[0].At, L[0].At.Year == now.Year ? "MMM d" : "MMM d, yyyy") : "in " + year + (L[0].At > a.AddDays(31) ? ", starting " + Dt.Short(L[0].At) : "")) + (parts.Count == 1 ? ", nearly all of it " + parts[0].Substring(parts[0].IndexOf(" in ") + 1) + "." : parts.Count > 1 ? ": " + Words.List(parts) + "." : ".");
+        double w1 = 0, w0 = -1; DateTime d0 = DateTime.MinValue; foreach (var p in known) { if (p.Key < b) w1 = p.Value; if (year == 0 ? p.Key <= now.AddDays(-360) : p.Key <= a.AddDays(1)) { w0 = p.Value; d0 = p.Key; } } if (w1 > 0) t += " Jiten " + (over ? "counted " : "counts ") + N(w1) + " known words" + (over ? " by the end of it" : "") + (w0 > 0 && w0 < w1 ? ", up from " + N(w0) + (year == 0 ? " a year ago" : " at the start of the year") : "") + ".";
+        say(year == 0 ? "The whole road so far." : over ? "The road through " + year + "." : year + " so far.", t);
+    }
+    void SayVolume(Action<string, string> say, List<Jo> W) {
+        if (W.Count < 2) return; W = W.GetRange(Math.Max(0, W.Count - 4), Math.Min(4, W.Count)); Jo a = W[0], b = W[W.Count - 1]; double t0 = Time(a), t1 = Time(b), sum = 0; foreach (var w in W) sum += Time(w); if (t0 <= 0) return; if (Math.Abs(t1 - t0) / t0 < 0.2) { say("Steady.", "Weekly reading has held around " + Hr(sum / W.Count) + " for the last " + Words.Count(W.Count) + " weeks."); return; }
+        string most = ""; double d = -1; foreach (var k in WeekMaker.Kinds) { double x = Math.Abs(Kd(b, k, "min") - Kd(a, k, "min")); if (x > d) { d = x; most = k; } } most = most == "vn" ? "visual novels" : most == "audio" ? "reading with an audiobook" : most == "eyes" ? "eyes-only reading" : most == "loose" ? "ゆる読み" : "sittings that can’t be sorted";
+        say(t1 > t0 ? "More reading." : "A lighter stretch.", "Weekly reading went from " + Hr(t0) + " to " + Hr(t1) + " over " + Words.Count(W.Count - 1) + (W.Count == 2 ? " week" : " weeks") + ", and characters from " + N(Ch(a)) + " to " + N(Ch(b)) + ". Most of the change is " + most + "." + (t1 < t0 ? " Weeks go up and down. The shape across months is what counts." : ""));
+    }
+    void SayGame(Action<string, string> say, List<object> vn) {
+        if (vn.Count == 0) return; var g = (Jo)vn[0]; var p = new List<Jo>(g.Os("pts")); Jo a = p[0], b = p[p.Count - 1]; double ch = b.N("pace") / a.N("pace") - 1; int n = Dt.Between(a.S("d"), b.S("d")) / 7; string span = Words.Count(n) + (n == 1 ? " week" : " weeks"), on = "On " + g.S("name") + ", your pace ", went = "went from about " + R100(a.N("pace")) + " to " + R100(b.N("pace")) + " characters an hour in " + span;
+        if (ch >= 0.08) say("Same game, faster.", on + went + ", up " + Math.Round(ch * 100) + "%. Same game, same interface, and same text box: this is the cleanest sign of growth on file."); else if (ch <= -0.08) say("Same game, slower.", on + went + ". A tougher route or a tired week will do that. One game is one data point."); else say("Same game, steady.", on + "held around " + R100(b.N("pace")) + " characters an hour for " + span + ".");
+    }
+    void SayEyes(Action<string, string> say, List<Sit> E0, Jo novel, bool over) {
+        var E = E0.FindAll(e => e.Min >= 5); if (E.Count == 0) return; var m = new SortedDictionary<int, double[]>(); foreach (var e in E) { int k = e.At.Year * 12 + e.At.Month - 1; if (!m.ContainsKey(k)) m[k] = new double[2]; m[k][0] += e.Min; m[k][1] += e.Ch; } var ks = new List<int>(); foreach (var k in m.Keys) if (m[k][0] >= 60) ks.Add(k); Func<int, double> pace = k => Pace(m[k][0], m[k][1]); Func<int, string> name = k => Dt.Fmt(new DateTime(k / 12, k % 12 + 1, 1), k / 12 == now.Year || over ? "MMMM" : "MMMM yyyy"); var last = E[E.Count - 1].At;
+        string alone = novel != null && novel.N("to") / novel.N("from") - 1 >= 0.08 ? "On " + novel.S("name") + " alone, the first sittings ran about " + R100(novel.N("from")) + " an hour, and the latest ones about " + R100(novel.N("to")) + "." : ""; int l = ks.Count - 1;
+        if (!over && (now - last).TotalDays > 45) { if (l >= 0) say("Eyes-only, on pause.", "No eyes-only books since " + Dt.Short(last) + ". Your last full month of it, " + name(ks[l]) + ", ran about " + R100(pace(ks[l])) + " an hour. When you pick one back up, this is where it shows." + (alone != "" ? " " + alone : "")); return; }
+        if (l >= 1 && pace(ks[l]) / pace(ks[0]) - 1 >= 0.08) say("Your eyes are catching up.", "Eyes-only reading ran about " + R100(pace(ks[0])) + " an hour in " + name(ks[0]) + ", and about " + R100(pace(ks[l])) + " in " + name(ks[l]) + "." + (alone != "" ? " " + alone : "") + " That’s your visual recognition catching up with your ears, which is the whole point."); else if (alone != "") say("Your eyes are catching up.", alone);
+    }
+    void SaySittings(Action<string, string> say, List<Jo> W0) {
+        var W = W0.FindAll(w => w.N("sessions") > 0); if (W.Count < 2) return; Jo a = W[Math.Max(0, W.Count - 4)], b = W[W.Count - 1]; double v0 = Time(a) / a.N("sessions"), v1 = Time(b) / b.N("sessions"), l0 = a.N("longest"), l1 = b.N("longest"); if (Math.Abs(v1 / v0 - 1) < 0.2) return; Func<Jo, double> vn = w => Kd(w, "vn", "min") / Math.Max(1, Time(w)); bool up = v1 > v0;
+        say(up ? "Longer sittings." : "Shorter sittings.", "The average sitting went from " + Hr(v0) + " to " + Hr(v1) + ", " + (Math.Round(l0) == Math.Round(l1) ? "and the longest stayed at " + Hr(l1) : ((l1 > l0) == up ? "and the longest went from " : l1 > l0 ? "though the longest grew from " : "though the longest dipped from ") + Hr(l0) + " to " + Hr(l1)) + "." + (vn(b) >= 0.6 && vn(b) > vn(a) + 0.2 ? " Visual novels run long by nature, so some of that is the mix." : ""));
+    }
+    void SayWords(Action<string, string> say, int year, bool over, DateTime a, DateTime b) {
+        var ks = new List<string>(); string today = Dt.Day(now); foreach (var kv in Jiten) if (kv.Value[2] > 0 && string.CompareOrdinal(kv.Key, today) < 0 && Dt.Of(kv.Key) >= a && Dt.Of(kv.Key) < b) ks.Add(kv.Key); ks.Sort(string.CompareOrdinal); if (ks.Count < 5) return; if (!over && ks.Count > 10) ks = ks.GetRange(ks.Count - 10, 10);
+        double q = 0, p = 0, tw = 0; foreach (var k in ks) { double n = Day4(k, 2); q += n; p += Day4(k, 3); tw += TargetAt(Dt.Of(k)) * n; } double pct = 100 * p / q, aim = 100 * tw / q, diff = pct - aim, cur = 100 * (targets.Count > 0 ? targets[targets.Count - 1].Value : Target()); string pc = Math.Round(pct) + "%";
+        if (over) { say("Words sticking.", "Across " + year + ", your retention in Jiten was " + pc + " of " + N(q) + " first tries, against a target of about " + Math.Round(aim) + "%."); return; }
+        string t = "Over the last " + Words.Count(ks.Count) + " days of reviews, your retention was " + pc + ", against " + (Math.Abs(aim - cur) >= 1 ? "the " + Math.Round(aim) + "% target you had then" : "your " + Math.Round(cur) + "% target"), lead = "Words sticking.";
+        if (Math.Abs(diff) <= 3) t += ": right where it should be."; else if (diff < 0) { lead = "Words sticking, a little under."; t += ". Jiten’s own tuning closes gaps like this over a few weeks. It only needs a look if it lasts."; } else { lead = "Words sticking, above target."; t += ". Jiten is being more careful than it needs to be, and it stretches the gaps as it learns."; }
+        Jo low = null; for (int i = Math.Max(0, kept.Count - 12); i < kept.Count - 1; i++) { var x = kept[i]; double r = x.O("overall").N("retention"); if (x.T("period") < a) continue; if (TargetAt(x.T("period").Value) - r >= 0.07 && (low == null || r < low.O("overall").N("retention"))) low = x; }
+        if (low != null) { var d = low.T("period").Value; double n = 0; for (int i = 1; i <= 28; i++) n += Day4(Dt.Day(d.AddDays(-i)), 1); t += " The low point was the week of " + Dt.Short(d) + ", at " + Math.Round(100 * low.O("overall").N("retention")) + "%" + (n / 28 >= 10 ? ", after about " + Math.Round(n / 28) + " new cards a day in the four weeks before it" : "") + "."; }
+        if (targets.Count > 1 && (now - targets[targets.Count - 1].Key).TotalDays < 21) t += " Your target changed to " + Math.Round(cur) + "% on " + Dt.Short(targets[targets.Count - 1].Key) + ", so the next few weeks settle toward it."; say(lead, t);
+    }
+    // Cards added three weeks to four months ago that were right the first time, and haven't come back since.
+    void SayQuiet(Action<string, string> say) {
+        if (Jiten.Count == 0) return; int all = 0; DateTimeOffset? a = null, b = null; var l = new List<Card>(); foreach (var c in Cards.Values) { double age = (now - c.First.LocalDateTime).TotalDays; if (age < 21 || age > 120) continue; all++; if (a == null || c.First < a) a = c.First; if (b == null || c.First > b) b = c.First; if (c.N == 1 && c.Right) l.Add(c); } if (l.Count < 20 || all < 40) return;
+        l.Sort((x, y) => y.First.CompareTo(x.First)); var ex = new List<string>(); foreach (var c in l) if (ex.Count < 3) ex.Add(System.Text.RegularExpressions.Regex.Replace(c.Word, @"\[[^\]]*\]", "")); say("Reading teaches words, too.", "Of the " + N(all) + " cards you added between " + Dt.Short(a.Value.LocalDateTime) + " and " + Dt.Short(b.Value.LocalDateTime) + ", " + N(l.Count) + " were right the first time and haven’t come back since: words like " + Words.List(ex) + " that your reading got to first.");
+    }
+    void SayClock(Action<string, string> say, List<Jo> W) {
+        var up = new List<DateTime>(); foreach (var w in W) foreach (var s in w.Os("starts")) up.Add(s.T("woke").Value); up.Sort(); double sum = 0; int n = 0; for (int i = 1; i < up.Count; i++) { double g = (up[i] - up[i - 1]).TotalHours; if (up[i] >= now.AddDays(-35) && g >= 18 && g <= 32) { sum += g; n++; } } if (n < 7) return; double drift = (sum / n - 24) * 60; if (Math.Abs(drift) < 20) return;
+        say(drift > 0 ? "Your days run long." : "Your days run short.", "Lately, your days have averaged " + Hr(sum / n * 60) + ", so waking moves about " + Hr(Math.Round(Math.Abs(drift) / 5) * 5) + " " + (drift > 0 ? "later" : "earlier") + " each day. That’s why Getting started counts from waking, and not from midnight.");
+    }
+}

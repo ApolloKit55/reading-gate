@@ -1,0 +1,61 @@
+# Builds the Reading Gate on GitHub's own computers, with the compiler that comes with Windows, and checks that it runs.
+# Every push does that much. To release a version: raise it in program\src\Core.cs and App.cs, then go to Actions > Build > Run workflow.
+# That makes a draft release with the program in it. Nobody sees it until you press Publish. Copies of the Gate look at the latest one.
+name: Build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write       # to make the draft release
+      id-token: write       # these two are for the proof of where the program was built
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build it
+        shell: powershell
+        run: .\program\build.ps1 -Out "$pwd\ReadingGate.exe"
+
+      - name: Check the version, and that it runs
+        id: check
+        shell: powershell
+        run: |
+          $in = [regex]::Match([IO.File]::ReadAllText("$pwd\program\src\Core.cs"), 'Version = "(v[\d.]+)"').Groups[1].Value
+          $file = [version](Get-Item ReadingGate.exe).VersionInfo.FileVersion; $want = [version]($in.TrimStart('v'))
+          if ($file.Major -ne $want.Major -or $file.Minor -ne $want.Minor -or $file.Build -ne [Math]::Max(0, $want.Build)) { throw "Core.cs says $in, and App.cs says $file. They have to match." }
+          # A run that changes nothing, on a folder with nothing in it.
+          $root = "$env:RUNNER_TEMP\gate"; $out = "$env:RUNNER_TEMP\dry.txt"; New-Item -ItemType Directory -Force "$root\data" | Out-Null
+          $p = Start-Process .\ReadingGate.exe -ArgumentList '--root', $root, '--dry', $out -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "It didn't finish within 2m." }
+          $said = if (Test-Path $out) { [IO.File]::ReadAllText($out) } else { '' }
+          if ($said -notmatch '(?m)^(LOCKED|OPEN)') { throw "It stumbled on its test run: $said" }
+          "version=$in" | Out-File $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ReadingGate
+          path: ReadingGate.exe
+
+      # Lets anyone check that the program came from this source: gh attestation verify ReadingGate.exe --repo (this one)
+      - if: github.event_name == 'workflow_dispatch' && !github.event.repository.private
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: ReadingGate.exe
+
+      - name: Make the draft release
+        if: github.event_name == 'workflow_dispatch'
+        shell: powershell
+        run: |
+          gh release create $env:TAG ReadingGate.exe --draft --title "Reading Gate $env:TAG" --generate-notes --target $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'The release was not made.' }
+        env:
+          TAG: ${{ steps.check.outputs.version }}

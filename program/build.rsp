@@ -1,0 +1,24 @@
+# How the program is built, for the compiler that comes with Windows. It's run from this folder. build.ps1 and the program's own
+# Update both go by this, so there's one place to change it.
+/target:winexe
+/optimize+
+/codepage:65001
+/nowarn:0649,0169,0414,0028,0618
+/win32icon:gate.ico
+/r:PresentationFramework.dll
+/r:PresentationCore.dll
+/r:WindowsBase.dll
+/r:UIAutomationProvider.dll
+/r:UIAutomationTypes.dll
+/r:System.Xaml.dll
+/r:System.Windows.Forms.dll
+/r:System.Drawing.dll
+/r:System.IO.Compression.dll
+/res:gate.ico,gate.ico
+/res:fonts\Comfortaa-Regular.ttf,fonts/Comfortaa-Regular.ttf
+/res:fonts\Comfortaa-Bold.ttf,fonts/Comfortaa-Bold.ttf
+/res:fonts\BIZUDPGothic-Regular.ttf,fonts/BIZUDPGothic-Regular.ttf
+/res:fonts\BIZUDPGothic-Bold.ttf,fonts/BIZUDPGothic-Bold.ttf
+/res:fonts\OFL.txt,fonts/OFL.txt
+/res:fonts\OFL-BIZUDPGothic.txt,fonts/OFL-BIZUDPGothic.txt
+src\*.cs
