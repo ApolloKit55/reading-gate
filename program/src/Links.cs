@@ -109,10 +109,11 @@ public partial class Engine {
     void WelcomeDo(Jo c) {
         if (!Welcoming) return; localAt = DateTime.MinValue;
         if (c.S("cmd") == "welcomeDaily") { int v = c.I("value"); if (v < Floor || v > 720 || v % AmountStep != 0) return; Set["daily"] = v; Set["dailyNext"] = null; Set["dailySince"] = calToday; t.Target = v; t.TargetFor = ""; SaveSettings(); return; }
-        if (c.S("cmd") == "welcomeWhen") { Set["when"] = c.S("value") == "hand" ? "hand" : "day"; SaveSettings(); return; }
+        if (c.S("cmd") == "welcomeWhen") { string w = c.S("value"); Set["when"] = w == "hand" || w == "never" ? w : "day"; Project.Soft = Never; SaveSettings(); return; }
         // Whatever wasn't found by now isn't used. It can be connected later.
         var p = Gate.ReadJo(PathFile) ?? new Jo(); bool ch = false; if (!hoshi.Off && !Directory.Exists(hoshi.Dir)) { p["hoshiBooks"] = "none"; ch = true; } if (!gsm.Off && !File.Exists(gsm.Db)) { p["gsm"] = "none"; ch = true; } if (ch) { Gate.Write(PathFile, J.Write(p)); FindApps(); }
-        Set.Remove("welcome"); Set["whenSince"] = Hand ? "" : calToday; Set["dailySince"] = calToday; Set["tripFrom"] = calToday; SaveSettings(); Gate.Log("the welcome screens are done: " + Words.HmPlain(Daily) + (Hand ? " each time the button is pressed" : " a day") + (hoshi.Off ? "" : ", Hoshi Reader") + (gsm.Off ? "" : ", Game Sentence Miner") + (File.Exists(ct) ? ", Cold Turkey (" + Block + ")" : ""));
+        if (!Web.HasKey("Jiten")) Set["jiten"] = false;   // it's asked about once there's a key
+        Set.Remove("welcome"); Set["whenSince"] = Auto ? "" : calToday; Set["dailySince"] = calToday; Set["tripFrom"] = calToday; SaveSettings(); Gate.Log("the welcome screens are done: " + Words.HmPlain(Daily) + (Hand ? " each time the button is pressed" : " a day") + (Never ? ", and it never locks" : "") + (hoshi.Off ? "" : ", Hoshi Reader") + (gsm.Off ? "" : ", Game Sentence Miner") + (File.Exists(ct) ? ", Cold Turkey (" + Block + ")" : ""));
     }
 
     // ---- where everything is ----
@@ -123,7 +124,7 @@ public partial class Engine {
     void FindApps() {
         var p = Gate.ReadJo(PathFile) ?? new Jo(); string h = p.S("hoshiBooks"), g = p.S("gsm"), c = p.S("coldTurkey"); library = p.S("library"); ct = c == "" ? UsualCt : c; Turkey.Exe = ct;
         string hd = h == "" || h == "none" ? UsualHoshi : h, gd = Path.Combine(g == "" || g == "none" ? UsualGsm : g, "gsm.db"); bool ho = h == "none", go = g == "none";
-        if (hoshi == null || hoshi.Dir != hd || hoshi.Off != ho) { var was = hoshi; hoshi = new Hoshi(hd) { Off = ho, LooseAs = LooseAs }; if (was != null) hoshi.AudioSince = was.AudioSince; }
+        if (hoshi == null || hoshi.Dir != hd || hoshi.Off != ho) { var was = hoshi; hoshi = new Hoshi(hd) { Off = ho, LooseAs = LooseAs, EndOf = EndOf }; if (was != null) hoshi.AudioSince = was.AudioSince; }
         if (gsm == null || gsm.Db != gd || gsm.Off != go) gsm = new Gsm(gd) { Off = go };
     }
     bool HoshiOk { get { return !hoshi.Off && hoshi.BadSince == null && Directory.Exists(hoshi.Dir); } } bool GsmOk { get { return !gsm.Off && !gsm.Missing && gsm.BadSince == null && File.Exists(gsm.Db); } }
@@ -133,7 +134,7 @@ public partial class Engine {
     // With nothing left to see reading in, the Gate would stay open for good. So the last one that works can't be let go.
     bool Last(string what) { return !Welcoming && (what == "hoshi" ? HoshiOk && !GsmOk : what == "gsm" && GsmOk && !HoshiOk); }
     void LinkDo(Jo c) {
-        string w = c.S("what"), v = c.S("path"); if (!Free(w)) { Gate.Log("connections: " + w + " can only be changed once the day's reading is done"); return; } if (v == "none" && Last(w)) { Gate.Log("connections: " + w + " is the only one that works, so it stays"); return; } localAt = DateTime.MinValue;
+        string w = c.S("what"), v = c.S("path"); if (w == "") return; if (!Free(w)) { Gate.Log("connections: " + w + " can only be changed once the day's reading is done"); return; } if (v == "none" && Last(w)) { Gate.Log("connections: " + w + " is the only one that works, so it stays"); return; } localAt = DateTime.MinValue;
         if (w == "block") { if (Turkey.Bad(v) != "" || v == Block) return; formerly.Add(Block); Set["block"] = v; SaveSettings(); lastRenew = DateTime.MinValue; Gate.Log("connections: the block is " + v + " now"); return; }
         string k = w == "hoshi" ? "hoshiBooks" : w == "gsm" ? "gsm" : w == "ct" ? "coldTurkey" : w == "library" ? "library" : ""; if (k == "") return;
         var p = Gate.ReadJo(PathFile) ?? new Jo(); if (v == "" && w != "library") p.Remove(k); else p[k] = v; Gate.Write(PathFile, J.Write(p)); FindApps(); fresh = true; choicesAt = DateTime.MinValue; achieveAt = DateTime.MinValue; if (w == "ct") Turkey.Look(); Gate.Log("connections: " + w + " is " + (v == "" ? "in its usual place" : v == "none" ? "not used" : "at " + v));

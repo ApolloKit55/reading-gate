@@ -202,7 +202,7 @@ public static class Gate {
     public static string Root, Data, Reports, Prog, Inbox;
     public static bool Dry;                       // look, but change nothing
     // The number after the point is the batch of changes. The shared copy counts for itself.
-    public static string Version = "v1.0";
+    public static string Version = "v1.1";
     static readonly object logLock = new object();
     public static void Init(string root) {
         Root = root; Data = Path.Combine(root, "data"); Reports = Path.Combine(root, "Reports"); Prog = Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location); Inbox = Path.Combine(Data, "inbox");

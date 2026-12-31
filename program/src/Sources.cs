@@ -8,7 +8,7 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 
-public class Sess { public string Key, Title, Src, Kind, As = ""; public DateTime Start, End; public double Min, Chars, Raw; public bool Loose { get { return As != ""; } } }   // As: how it's tagged as a loose read, whose characters (kept in Raw) don't count
+public class Sess { public string Key, Title, Src, Kind, As = ""; public DateTime Start, End; public double Min, Chars, Raw; public bool Loose { get { return As != ""; } } public static bool Titled(string key) { return key.StartsWith("hoshi:") || key.StartsWith("gsm:"); } }   // As: how it's tagged as a loose read, whose characters (kept in Raw) don't count. Titled: it goes by a title
 
 // A small file, parsed again only when its time or size changes.
 public class CachedJson {
@@ -26,19 +26,23 @@ public class Book {
     public string Folder, Dir, Key, Title, Name; public bool Archived;
     public CachedJson Stats, Meta, Mark, Audio;
     public List<Sess> Rows = new List<Sess>();       // newest first
-    public double Total, Pos; public bool HasMark, HasMeta, HasAudio, Completed; public DateTime? LastAudio, CompletedAt, MarkAt; public string Author = "", CoverFile = "", Epub = "";
+    public double Total, Whole, Pos; public bool HasMark, HasMeta, HasAudio, Completed; public DateTime? LastAudio, CompletedAt, MarkAt; public string Author = "", CoverFile = "", Epub = "";
     public DateTime Last { get { return Rows.Count > 0 ? Rows[0].Start : DateTime.MinValue; } }
+    // Total is where the main text ends, and Whole is everything in the file (Ends.cs). The end is the last line itself, give or take what fits
+    // in a last few words. When the two are the same, nobody knows what's at the back, so the last hundredth is close enough.
+    public const double Slack = 30; public bool AtEnd { get { return Total > 0 && Pos >= (Total < Whole ? Total - Slack : Total * 0.99); } }
     public double ReadChars { get { double n = 0; foreach (var r in Rows) n += r.Chars; return n; } }
 }
 
 public class Hoshi {
-    public string Dir; public bool Off; public string Why = "", OldBad = ""; public DateTime? OkAt, BadSince;   // OldBad: a book from a while ago that can't be read, which holds nothing up
+    public string Dir; public bool Off, MayBeEmpty; public string Why = "", OldBad = ""; public DateTime? OkAt, BadSince;   // OldBad: a book from a while ago that can't be read, which holds nothing up. MayBeEmpty: there's never been a book in it, and VNs are being counted, so an empty folder isn't trouble
     public Dictionary<string, Book> Books = new Dictionary<string, Book>();
     DateTime listedAt = DateTime.MinValue;
     public DateTime AudioSince = DateTime.MinValue;
     public int AudioBooks; public DateTime? AudioLast; public DateTime? AudioOkAt, AudioBadSince; public string AudioWhy = "";
     readonly Dictionary<string, List<DateTime>> hits = new Dictionary<string, List<DateTime>>(); DateTime hitsAt; readonly Dictionary<string, double> audioSeen = new Dictionary<string, double>();
     public Func<string, DateTime, string> LooseAs = (k, d) => "";   // whether a session is tagged (Loose.cs)
+    public Func<Book, double> EndOf = b => b.Whole;   // where a book's main text ends (Ends.cs)
     public Hoshi(string dir) { Dir = dir; }
     void List() {
         listedAt = DateTime.Now; var seen = new HashSet<string>();
@@ -57,6 +61,14 @@ public class Hoshi {
         }
         foreach (var k in new List<string>(Books.Keys)) if (!seen.Contains(k)) Books.Remove(k);
     }
+    // What's in a statistics file: one record for each sitting, newest first.
+    public static List<Sess> Sittings(Jo s, string key, string title, string src) {
+        var l = new List<Sess>(); if (s != null) foreach (var v in s.Values) {
+            var x = v as Jo; x = x == null ? null : x.O("value"); if (x == null) continue;
+            l.Add(new Sess { Key = key, Title = title, Src = src, Start = Dt.FromMs(x.N("startedAt")), End = Dt.FromMs(x.N("endedAt")), Min = Math.Round(x.N("readingTime") / 60, 2), Chars = x.N("charactersRead") });
+        }
+        l.Sort((p, q) => q.Start.CompareTo(p.Start)); return l;
+    }
     // Looks at every book's files. Returns whether anything changed. Sets BadSince when the stats can't be read.
     public bool Poll(DateTime now) {
         if (Off) return false;
@@ -68,18 +80,13 @@ public class Hoshi {
             try {
                 var s = b.Stats.Get(); ok++;
                 if (b.Stats.Changed) {
-                    any = true; b.Rows = new List<Sess>();
-                    if (s != null) foreach (var v in s.Values) {
-                        var x = v as Jo; x = x == null ? null : x.O("value"); if (x == null) continue;
-                        b.Rows.Add(new Sess { Key = b.Key, Title = b.Title, Src = "hoshi", Start = Dt.FromMs(x.N("startedAt")), End = Dt.FromMs(x.N("endedAt")), Min = Math.Round(x.N("readingTime") / 60, 2), Chars = x.N("charactersRead") });
-                    }
-                    b.Rows.Sort((p, q) => q.Start.CompareTo(p.Start));
+                    any = true; b.Rows = Sittings(s, b.Key, b.Title, "hoshi");
                 }
             } catch (Exception e) { if (Lately(b, now)) { bad++; if (first == "") first = e.Message; } else { if (old == "") { old = b.Title; if (old != OldBad) Gate.Log("Hoshi: the stats of " + b.Title + " can't be read, but nobody's reading it now, so nothing waits for them: " + e.Message); } } }
             try {
                 var m = b.Meta.Get(); b.HasMeta = m != null;
                 if (b.Meta.Changed && m != null) {
-                    any = true; b.Total = m.N("characterCount"); b.Author = m.S("author"); b.Epub = m.S("epub") == "" ? "" : Path.Combine(b.Dir, Path.GetFileName(m.S("epub")));
+                    any = true; b.Whole = m.N("characterCount"); b.Total = EndOf(b); b.Author = m.S("author"); b.Epub = m.S("epub") == "" ? "" : Path.Combine(b.Dir, Path.GetFileName(m.S("epub")));
                     b.CoverFile = m.S("cover") == "" ? "" : Path.Combine(b.Dir, Path.GetFileName(m.S("cover").Replace('/', Path.DirectorySeparatorChar)));
                     b.Name = m.S("title") != "" ? m.S("title") : b.Title;
                     var c = m.O("completed"); b.CompletedAt = c != null && c.N("value") > 0 ? (DateTime?)Dt.FromMs(c.N("value")) : null;
@@ -102,7 +109,7 @@ public class Hoshi {
         }
         OldBad = old; AudioBooks = 0; AudioLast = null; foreach (var b in Books.Values) if (b.HasAudio) { AudioBooks++; if (AudioLast == null || b.LastAudio > AudioLast) AudioLast = b.LastAudio; }
         if (bad > 0) { Why = bad + " of " + (ok + bad) + " books' stats couldn't be read: " + first; if (BadSince == null) BadSince = now; }
-        else if (ok == 0) { Why = "Hoshi's Books folder has no reading stats in it"; if (BadSince == null) BadSince = now; }
+        else if (ok == 0 && !(MayBeEmpty && Books.Count == 0)) { Why = "Hoshi's Books folder has no reading stats in it"; if (BadSince == null) BadSince = now; }
         else { Why = ""; BadSince = null; OkAt = now; }
         return any;
     }

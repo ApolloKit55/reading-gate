@@ -13,7 +13,6 @@ public class ProjectsPage : Page {
     void Told() { foreach (var id in told) Send("projectSeen", "id", id); told.Clear(); }
     public override void Opened() { Told(); Send("projectChoices"); if (E.Achievements == null) Send("achieve"); asking = ""; open.Clear(); } public override void Closed() { Told(); }
     public override string Sig() { var a = E.Achievements; return asking + "|" + string.Join("|", new List<string>(open).ToArray()) + J.Write(S.O("projects"), false).GetHashCode() + S.B("closed") + E.Choices.Count + (a == null ? "" : J.Write(a.O("all").A("books"), false).GetHashCode().ToString()); }
-    public static string When(string iso) { var d = Dt.Parse(iso); return d == null ? "" : Dt.Fmt(d.Value, "ddd, MMM d") + " at " + Dt.Time(d.Value); }
     static string Day(string iso) { var d = Dt.Parse(iso); return d == null ? "" : d.Value.Year == DateTime.Now.Year ? Dt.Short(d.Value) : Dt.Fmt(d.Value, "MMM d, yyyy"); }
     static string N(double n) { return Words.N0(n); }
     void Clear() { asking = ""; Again(); }
@@ -81,8 +80,8 @@ public class ProjectsPage : Page {
     FrameworkElement Active(Jo x) {
         string id = x.S("id"); double pos = x.N("pos"), tot = x.N("total"); bool fin = x.Has("done"), loose = x.B("loose"); var dot = Dot(Notes.Of(x.S("key")) != ""); var dots = new Btn(Ui.Mid("•••", 15, "tx", true), null, "hover", "acc", 9, new Thickness(10, 5, 10, 6)) { VerticalAlignment = VerticalAlignment.Top, ToolTip = Ui.Tip("Name, goal, notes, cover, and the rest") }; AutomationProperties.SetName(dots, "More: " + x.S("name")); dots.Click += () => new TitleMenu(W, "active", x).Show();
         var t = new StackPanel(); t.Children.Add(Ui.Cols("auto 16 * auto", Ui.Cover(CoverOf(x.S("key")), x.S("name"), 78, 112), null, Ui.V(Ui.Tx(x.S("name"), 19, "tx", true), Ui.Tx(fin ? "Finished" : char.ToUpperInvariant(Talk.Goal(x)[0]) + Talk.Goal(x).Substring(1), 16, fin ? "green" : "dim"), loose ? Ui.M(Ui.Wrap(Ui.Loose()), 0, 8) : null, Ui.M(Left(dot), 0, 6)), fin ? null : dots));
-        if (loose) t.Children.Add(Ui.M(Ui.Tx(Words.Hm(x.N("looseMin")) + " so far", 16), 0, 14)); else if (tot > 0) { t.Children.Add(Ui.M(Ui.Bar(10, "well", pos / tot, "acc"), 0, 14, 0, 6)); t.Children.Add(Ui.Tx(N(pos) + " of " + N(tot) + " · " + Math.Floor(100 * pos / tot) + "%", 16)); } else t.Children.Add(Ui.M(Ui.Tx(N(pos) + " characters so far", 16), 0, 12)); if (x.S("err") != "") t.Children.Add(Ui.Tx("Can't read it: " + x.S("err") + ".", 15.5, "red"));
-        if (x.S("mode") != "open" && !fin && x.B("today")) t.Children.Add(Ui.Tx(x.B("met") ? "Done for today" : x.I("mins") > 0 ? Words.Hm(x.N("shareMin") - x.N("leftMin")) + " of " + Words.Hm(x.N("shareMin")) + " today" : Words.Hm(x.N("shareMin")) + " today · " + N(x.N("due")), 16, x.B("met") ? "green" : "dim"));
+        if (loose) t.Children.Add(Ui.M(Ui.Tx(Words.Hm(x.N("looseMin")) + " so far", 16), 0, 14)); else if (tot > 0) { t.Children.Add(Ui.M(Ui.Bar(10, "well", pos / tot, "acc"), 0, 14, 0, 6)); t.Children.Add(Ui.Tx(N(pos) + " of " + N(tot) + " characters · " + Math.Floor(100 * pos / tot) + "%", 16)); } else t.Children.Add(Ui.M(Ui.Tx(N(pos) + " characters so far", 16), 0, 12)); if (x.S("err") != "") t.Children.Add(Ui.Tx("Can't read it: " + x.S("err") + ".", 15.5, "red"));
+        if (x.S("mode") != "open" && !fin && x.B("today")) t.Children.Add(Ui.Tx(x.B("met") ? "Done for today" : x.I("mins") > 0 ? Words.Hm(x.N("shareMin") - x.N("leftMin")) + " of " + Words.Hm(x.N("shareMin")) + " today" : Words.Hm(x.N("shareMin")) + " today · " + N(x.N("due")) + " characters", 16, x.B("met") ? "green" : "dim"));
         double kept = fin ? 0 : x.N("kept"), mins = x.N("mins"); if (kept >= 1) { double days = Math.Floor((kept + 0.01) / mins); t.Children.Add(Ui.Tx(Words.Hm(kept) + " ahead, so " + (days < 1 ? "tomorrow only asks for " + Words.Hm(Math.Ceiling(mins - kept)) : days < 2 ? "tomorrow asks for nothing" : "the next " + Words.Count(days) + " days ask for nothing") + ".", 16, "acc")); }
         // A Flexible date that moved says so once. A Firm one that can't be met any more says so until it's changed, and that starts today.
         if (x.S("was") != "" && !fin) { told.Add(id); string was = Dt.Short(Dt.Of(x.S("was"))); t.Children.Add(Ui.M(Ui.Tx(x.S("mode") == "open" ? was + " passed, so it has no date now." : "The date moved from " + was + ", so it still asks for about " + Words.Hm(x.N("askMin")) + " a day.", 17), 0, 12)); }
@@ -93,9 +92,9 @@ public class ProjectsPage : Page {
         foreach (var q in x.Os("pending")) { string w = q.S("what"); t.Children.Add(Ui.M(Ui.Wrap(Ui.M(Ui.Tx(Later(x, q), 15.5, "acc"), 0, 3, 6), Ui.Link("Keep it as it is", () => Send("projectKeep", "id", id, "what", w), 15.5)), 0, 6)); }
         return Ui.Card(t, 22, 16);
     }
-    // A change that's waiting out its week, in words.
+    // A change that's waiting, in words.
     public static string Later(Jo x, Jo q) {
-        string at = When(q.S("at")) + ".", m = q.S("mode"); if (q.S("what") == "drop") return "Goes back on the shelf " + at; if (m == "open") return (x.S("mode") == "rate" ? "Its daily amount" : "Its date") + " comes off " + at;
+        string at = Press.Day(q.S("at")) + ".", m = q.S("mode"); if (q.S("what") == "drop") return "Goes back on the shelf " + at; if (m == "open") return (x.S("mode") == "rate" ? "Its daily amount" : "Its date") + " comes off " + at;
         bool same = m == x.S("mode") && q.S("by") == x.S("by") && q.I("mins") == x.I("mins") && (m != "rate" || q.I("mins") > 0 || q.N("rate") == x.N("rate")); if (same) return "Becomes " + (q.S("kind") == "flexible" ? "Flexible " : "Firm ") + at;
         return (m == "date" ? "Moves to " + Dt.Short(Dt.Of(q.S("by"))) : "Goes to " + (q.I("mins") > 0 ? Words.HmPlain(q.N("mins")) : N(q.N("rate"))) + " a day") + (q.S("kind") != x.S("kind") ? " and becomes Flexible " : " ") + at;
     }

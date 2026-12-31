@@ -7,6 +7,7 @@ using System.Windows.Threading;
 
 public class RGroup {   // one title on one date, read one way
     public string Id, Date, Key, Title, Src, Tag, Loose = ""; public double Min, Chars, Raw; public DateTime First; public bool Unclear; public Jo Last; public Jo Carry;   // Loose: "day" when only this date is tagged, "read" when its whole book is
+    public bool Titled { get { return Sess.Titled(Key); } }   // whether there's a title to match. Without one, it's logged by itself, as plain reading
 }
 public class LogStat { public double Min, Chars, LeftMin, LeftChars; public bool Marked; public string State; }
 
@@ -44,13 +45,12 @@ public static class Nt {
         string n = (name ?? "").Trim().ToLowerInvariant();
         return n == "ゆる読み" || n == "loose read";
     }
-    static bool SameTag(string a, string b) { return a == b || a == ""; }
 
     // ---- reading, grouped for logging: date, then title, then how it was read ----
     public static List<RGroup> Groups() {
         var l = new List<RGroup>(); if (S == null) return l;
         foreach (var s in S.Os("sessions")) {
-            string tk = s.S("src") == "gsm" ? "" : s.S("kind") == "eyes" ? "raw" : "audio", id = s.S("date") + "|" + s.S("key") + "|" + tk; var g = l.Find(x => x.Id == id);
+            string tk = s.S("src") != "hoshi" ? "" : s.S("kind") == "eyes" ? "raw" : "audio", id = s.S("date") + "|" + s.S("key") + "|" + tk; var g = l.Find(x => x.Id == id);
             if (g == null) { g = new RGroup { Id = id, Date = s.S("date"), Key = s.S("key"), Title = s.S("title"), Src = s.S("src"), Tag = tk, Loose = s.S("loose"), First = s.T("start").Value }; l.Add(g); }
             g.Min += s.N("min"); g.Chars += s.N("chars"); g.Raw += s.N("raw"); if (s.S("kind") == "unclear") g.Unclear = true; if (g.Last == null || string.CompareOrdinal(s.S("end"), g.Last.S("end")) > 0) g.Last = s;
         }
@@ -59,7 +59,7 @@ public static class Nt {
     // The session going on right now: its last page turn or VN line was within 5 minutes.
     public static Jo Live() { Jo b = null; if (S == null) return null; foreach (var s in S.Os("sessions")) if (b == null || string.CompareOrdinal(s.S("end"), b.S("end")) > 0) b = s; return b != null && (DateTime.Now - b.T("end").Value).TotalMinutes < 5 ? b : null; }
     static void Learn() {   // which entry a title belongs to, from logs made elsewhere
-        bool ch = false; foreach (var g in Groups()) { if (Titles.O(g.Key) != null) continue; string t = Words.Fold(Words.CleanTitle(g.Title)); if (t.Length < 2) continue; foreach (var l in Logs) { bool hit = false; foreach (var n in Titled(l.O("media"))) if (n.Contains(t) || t.Contains(n)) hit = true; if (!hit) continue; Titles[g.Key] = new Jo().Set("mediaId", l.S("mediaId")).Set("type", l.O("media").S("type") != "" ? l.O("media").S("type") : l.S("type")).Set("title", Title(l.O("media"))).Set("learned", true); ch = true; break; } } if (ch) SaveTitles();
+        bool ch = false; foreach (var g in Groups()) { if (!g.Titled || Titles.O(g.Key) != null) continue; string t = Words.Fold(Words.CleanTitle(g.Title)); if (t.Length < 2) continue; foreach (var l in Logs) { bool hit = false; foreach (var n in Titled(l.O("media"))) if (n.Contains(t) || t.Contains(n)) hit = true; if (!hit) continue; Titles[g.Key] = new Jo().Set("mediaId", l.S("mediaId")).Set("type", l.O("media").S("type") != "" ? l.O("media").S("type") : l.S("type")).Set("title", Title(l.O("media"))).Set("learned", true); ch = true; break; } } if (ch) SaveTitles();
     }
     public static LogStat Status(RGroup g) {
         double lm = 0, lc = 0; var map = Titles.O(g.Key); var cf = S.T("countFrom");
@@ -87,7 +87,7 @@ public static class Nt {
     public static Jo CarryFor(RGroup g) { return g.Carry != null ? null : Carry().Find(c => Same(c, g.Key, g.Tag, g.Loose != "")); }
     public static void CarryDrop(Jo c) { var l = Carry(); l.RemoveAll(x => Same(x, c.S("key"), c.S("tag"), c.B("loose"))); CarrySave(l); }
     public static string CarryFrom(Jo c) { var l = new List<string>(); foreach (var d in c.A("dates")) l.Add(Dt.Head(Dt.Of(J.Str(d)))); return "from " + Words.List(l); }
-    public static RGroup CarryGroup(Jo c) { return new RGroup { Id = "carry:" + c.S("key") + "|" + c.S("tag") + (c.B("loose") ? "|loose" : ""), Carry = c, Date = Dt.Day(DateTime.Now), Key = c.S("key"), Title = c.S("title"), Src = c.S("src"), Tag = c.S("tag"), Min = c.N("min"), Chars = c.N("chars"), Raw = c.N("chars"), Loose = c.B("loose") ? "day" : "", First = DateTime.Now }; }
+    public static RGroup CarryGroup(Jo c) { return new RGroup { Id = "carry:" + c.S("key") + "|" + c.S("tag") + (c.B("loose") ? "|loose" : ""), Carry = c, Date = Dt.Day(DateTime.Now), Key = c.S("key"), Title = c.S("title"), Src = c.S("src"), Tag = c.S("tag"), Min = c.N("min"), Chars = c.N("chars"), Raw = c.N("chars"), Loose = !c.B("loose") ? "" : Sess.Titled(c.S("key")) ? "day" : "read", First = DateTime.Now }; }
     // Called after every check, whether or not the window is open, so reading that never got logged is noted even if Today
     // is never looked at, and what's left when a day ends carries over. With the window closed, NihongoTracker is asked
     // every 10m at most, and only while there's something to log.
@@ -115,7 +115,7 @@ public static class Nt {
     // is sent with no characters at all.
     public static void Send(RGroup g, string text, int min, double chars, List<object> tags, string day, Jo carry, Action<Web.Reply> then) {
         var map = Titles.O(g.Key) ?? new Jo(); var when = When(g, day); var st = g.Carry != null ? new LogStat() : Status(g);
-        var body = new Jo().Set("type", map.S("type") != "" ? map.S("type") : g.Src == "gsm" ? "vn" : "light-novel").Set("description", text.Trim()).Set("time", min).Set("date", Dt.UtcIso(when)).Set("tags", tags); if (map.S("mediaId") != "") body["mediaId"] = map.S("mediaId"); if (chars >= 0) body["chars"] = chars; else chars = 0;
+        var body = new Jo().Set("type", map.S("type") != "" ? map.S("type") : g.Src == "gsm" ? "vn" : g.Titled ? "light-novel" : "reading").Set("description", text.Trim()).Set("time", min).Set("date", Dt.UtcIso(when)).Set("tags", tags); if (map.S("mediaId") != "") body["mediaId"] = map.S("mediaId"); if (!g.Titled) body["mediaTitle"] = g.Title; if (chars >= 0) body["chars"] = chars; else chars = 0;
         uint h = 0; foreach (char c in g.Id) h = h * 31 + c; string idem = "rg-" + g.Date + "-" + h.ToString("x") + "-" + Math.Round(st.Min);
         Ask("POST", "/logs", J.Write(body, false), idem, r => {
             if (r.Ok) {

@@ -30,20 +30,23 @@ It's you, legend. The Tsundoku is a monster made from your backlog: every book c
 
 ## When it locks
 
-Up to you, and not set in stone. I designed it to turn my entire computer into a paperweight for as long as it takes to get me to read, but I respect that not everyone needs my level of intervention, so you can be less insane about it if you just need the occasional push. The options you get are:
+Up to you, and it doesn't have to lock at all if you'd rather not. I designed it to turn my entire computer into a paperweight for as long as it takes to get me to read, but I respect that not everyone needs my level of intervention, so you can be less insane about it if you just need the occasional push. The options you get are:
 
-- **Only when you press the button.** Nothing's locked until you press **Shut the Gate**, and then it stays shut until you've read enough. If you go to bed first, it's open again in the morning. Be the master of your own destiny and use it when you need it.
-- **Every day.** For when you can't give yourself the choice. It's already locked when you wake up, and it opens once you've read enough. You can switch freely between the two for the first week to see which one works best for you. After that, it takes 7 days to make sure you really want it.
+- **Locked on demand.** Everything's open until you press **Lock the Gate**, and then it stays locked until you've read enough. If you go to bed first, it's open again in the morning. Be the master of your own destiny and use it when you need it.
+- **Locked every day.** For when you can't give yourself the choice. It's already locked when you wake up, and it opens once you've read enough. You can switch whenever you like. If it's locked at the time, the change waits until it opens.
+- **Unlocked.** It counts what you read, shows you what's left of the day, and gives you a boss to fight, but everything remains open to you.
 
 It can feel like a big commitment, so I want to take as much doubt and worry out of the process as I can. If it sucks, hit the bricks. You can uninstall right from the Options menu, so play around with it and see how it feels.
 
-![The Today screen with nothing locked: "Open until you shut it," and one long button along the bottom, "Shut the Gate until I've read for 30m"](pictures/button.png)
+![The Today screen with nothing locked: "Open until you lock it," and one long button along the bottom, "Lock the Gate until I've read for 30m"](pictures/button.png)
 
 ## The main loop
 
-If you went with the button, you press it, you read, and there's nothing more to it.
+- **Unlocked:** You open, you read, you win! Simple as.
+- **Locked on demand:** You press the button, your distractions close, and you're free once you hit the goal you set.
+- **Locked every day:** The program opens when you start your computer for the day, and it stays locked until you finish your daily amount, whatever that happens to be.
 
-Otherwise, it wakes up when you do, and it doesn't care if that's 7am or 7pm. This is certified Sleep Disaster Gremlin-friendly. You get an overview of what's on the docket and a button to **Start the day.** You can add an optional extra box that has to be ticked for things like taking your medication, doing Anki, whatever you want. When you're going to bed, press **End the day**, or just shut your computer down.
+That last one wakes up when you do, and it doesn't care if that's 7am or 7pm. This is certified Sleep Disaster Gremlin-friendly. You get an overview of what's on the docket and a button to **Start the day.** You can add an optional extra box that has to be ticked for things like taking your medication, doing Anki, whatever you want. When you're going to bed, press **End the day**, or just shut your computer down.
 
 ![The wake-up screen: "Good morning," 30m today, three books, and a box to tick for a glass of water](pictures/morning.png)
 
@@ -55,7 +58,7 @@ You can set a deadline if you're into those, but it's not required by any means.
 
 **You get the choice of how hard you want to go:**
 
-- **Firm:** the Gate stays shut until you've finished what's required for the day. These are your challenge runs or book clubs with a set deadline. Making it easier only takes effect after 7 days, so you can't let one impulse derail your plans. If you fall too far behind for whatever reason and won't be able to make it, you can pick a new date, switch to Flexible, or shelve it right away, no waiting.
+- **Firm:** the Gate stays locked until you've finished what's required for the day. These are your challenge runs or book clubs with a set deadline. You can only make it easier while the Gate's open, so you can't let one impulse derail your plans. If you fall too far behind for whatever reason and won't be able to make it, you can pick a new date, switch to Flexible, or shelve it right away, no waiting.
 - **Flexible:** any reading opens the Gate. Getting too far behind just means the date moves by itself, and the daily share goes back to what it was.
 
 **If the idea of a bunch of quotas staring at you is scary and overwhelming:** Gentle view shows you one title and only ever asks for 5 minutes at a time. That's all. You can cycle through options and take it in chunks at your own pace. Switching back to Full view for the whole picture is only ever one click away.
@@ -79,9 +82,9 @@ Nearly every aspect of the Gate's look, feel, and function can be customized. Se
 
 ![The same Today screen in all ten rooms, a slice of each: Onibi, Hanami, Chaya, Onsen, Rokushou, Ramune, Hoshizora, Tomoshibi, Tasogare, and Naraku](pictures/rooms.png)
 
-![Options, Rules: when it locks, breaks, Jiten reviews, the morning check, the reminder before midnight, both check-ins, and Readathons](pictures/rules.png)
+![Options, Rules: when it locks, starting with Windows, easier changes, breaks, Jiten reviews, the morning check, the reminder before midnight, and the weekly check-in](pictures/rules.png)
 
-**Making the rules stricter happens right away. Making them easier takes 7 days.** You can always change your mind before the week is up.
+**Changes happen right away. If the Gate's locked, anything that makes it easier waits until it opens.** If you don't trust yourself with that, you can have easier changes take 7 days instead, and you can always change your mind before the week is up.
 
 **A reminder before midnight:** Optional and off by default. If you've still got Jiten reviews or nothing logged on NihongoTracker, it pops up once to let you know.
 
@@ -91,7 +94,7 @@ Nearly every aspect of the Gate's look, feel, and function can be customized. Se
 
 ![Achievements: tiers for characters read and books finished, and goals that you set a book for](pictures/achievements.png)
 
-**Readathons:** Lock In Mode. Set aside a day, or just the rest of tonight, for nothing but reading. The Gate stays shut no matter how much you've read, and only opens for breaks until the hour you set. You can book one ahead of time, and once it starts, there's no turning it off early. If you're reading along with friends in a call, take that program off your list before it starts.
+**Readathons:** Lock In Mode. Set aside a day, or just the rest of tonight, for nothing but reading. The Gate stays locked no matter how much you've read, and only opens for breaks until the hour you set. You can book one ahead of time, and once it starts, there's no turning it off early. If you're reading along with friends in a call, take that program off your list before it starts.
 
 **Weekly Check-ins:** Optional and off by default. One day every week (customizable), get a summary of what you read, write out how you feel about your progress, anything that needs attention, and what you hope to accomplish next week.
 
@@ -111,7 +114,9 @@ You need Windows 10 or 11, and either Hoshi Reader's desktop app or Game Sentenc
 
 1. [Download ReadingGate.exe](../../releases/latest), and open it. If your browser says that it isn't commonly downloaded, choose **Keep**.
 2. **Windows will warn you about it,** because it isn't signed. A certificate costs money, and this is free. If you're fine with that, click **More info**, then **Run anyway**. (If there's no **Run anyway**, that's Windows 11's Smart App Control, which doesn't let unsigned programs through at all. It's in Windows Security > App & browser control, and whether to turn it off is up to you.)
-3. It asks you one thing at a time, and then it sits next to the clock and starts with Windows.
+3. It asks you one thing at a time, and that's it.
+
+It only runs while you have its window up, and closing that closes all of it. (Unless something's still locked. Nice try.) Whatever you read in between still counts the next time you open it. If you'd rather have it always there, in your system tray, you can turn on **Start with Windows** in Options > Rules. Locking every day needs that, so picking it turns it on for you.
 
 There's nothing else to install, and it never asks to be an administrator. If you'd rather build it yourself, run `program\build.ps1`, which uses the compiler that comes with Windows.
 
@@ -123,11 +128,20 @@ You. It's built to support your habits, but it's not bulletproof on its own, and
 
 Something urgent came up, or the Gate has gone wrong. You're not trapped forever. **The same steps are in the program, too,** in Options > Upkeep.
 
+**If it starts with Windows** (it does if it locks every day):
+
 1. Open **Task Scheduler** (press the Windows key, and type its name).
 2. Click **Task Scheduler Library** on the left, find **Reading Gate**, right-click it, and choose **Disable**.
 3. Right-click it again, and choose **End**.
 
 Within 2 minutes, everything's open. To bring it back, choose **Enable** in the same place, and then **Run**.
+
+**If it doesn't:**
+
+1. Open **Task Manager** (press Ctrl, Shift, and Esc together).
+2. Find **Reading Gate**, right-click it, and choose **End task**.
+
+Within 2 minutes, everything's open. It's still locked if you open it again before you've gone to bed.
 
 **To remove it for good,** go to Options > Upkeep > Remove the Gate. It goes right away, and it asks whether to keep your data.
 

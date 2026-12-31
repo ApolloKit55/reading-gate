@@ -22,12 +22,15 @@ public static class DayView {
     public static List<Jo> Asks(Jo s) { var all = Active(s); var l = all.FindAll(x => !Going(x) && x.S("mode") != "open"); l.AddRange(all.FindAll(x => !Going(x) && x.S("mode") == "open")); l.AddRange(all.FindAll(Going)); l.Add(new Jo().Set("key", Any).Set("name", "anything you like").Set("src", "")); return l; }
     // The one that's picked. Once a Firm title is all that's left, that's the pick, until you change it.
     public static Jo Now(Jo s) {
-        var l = Asks(s); string cut = s.B("closed") ? s.S("closedAt") : s.B("hand") ? s.S("dayId") : ""; if (cut != "" && Store.S("askDay") != cut) { Store.All["askDay"] = cut; Store.Set("ask", null); } var only = s.A("only"); if (only.Count > 0) { string k = s.S("calDate"); foreach (var x in only) k += "|" + J.Str(x); if (Store.S("askFirm") != k) { Store.All["askFirm"] = k; Store.Set("ask", l.Find(x => only.Contains(x.S("key"))).S("key")); } }
+        var l = Asks(s); string cut = s.B("closed") ? s.S("closedAt") : Press.Auto(s) ? s.S("dayId") : ""; if (cut != "" && Store.S("askDay") != cut) { Store.All["askDay"] = cut; Store.Set("ask", null); } var only = s.A("only"); if (only.Count > 0) { string k = s.S("calDate"); foreach (var x in only) k += "|" + J.Str(x); if (Store.S("askFirm") != k) { Store.All["askFirm"] = k; Store.Set("ask", l.Find(x => only.Contains(x.S("key"))).S("key")); } }
         string a = Store.S("ask"); return l.Find(x => x.S("key") == a) ?? First(l);
     }
     // Where each day starts: a title with a date, or else the one that was read last.
     static Jo First(List<Jo> l) { if (l[0].S("mode") != "open") return l[0]; var o = l[0]; foreach (var x in l) if (x.S("mode") == "open" && !Going(x) && string.CompareOrdinal(x.S("last"), o.S("last")) > 0) o = x; return o; }
     public static void Next(Jo s) { var l = Asks(s); string a = Now(s).S("key"); Store.Set("ask", l[(l.FindIndex(x => x.S("key") == a) + 1) % l.Count].S("key")); }
+    // How much there is to read, for the title that's asked for: "left", "all", and "round". Each book's day can be a little longer or
+    // shorter than the amount, because it ends at a stop. Once only a Firm share is left, it's the same whichever title that is.
+    public static Jo Ask(Jo s) { var o = s.O("asks"); return o == null || s.A("only").Count > 0 ? s : o.O(Now(s).S("key")) ?? o.O(Any) ?? s; }
     // The Firm titles that are all that's left, by name.
     public static List<string> Only(Jo s) { var o = new List<string>(); foreach (var k in s.A("only")) foreach (var x in Active(s)) if (x.S("key") == J.Str(k)) o.Add(x.S("name")); return o; }
 

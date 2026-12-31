@@ -35,8 +35,8 @@ public class Share {
     public bool Ready { get { return Mode == "open" || Flex != null; } } public string Kind { get { return Mode == "open" ? "" : Flex == true ? "flexible" : "firm"; } }
     readonly string mode0, by0, kind0; readonly int mins0; readonly bool ease0; public bool Changed { get { return Touched && (Mode != mode0 || Kind != kind0 || (Mode == "date" && (Dt.Day(By) != by0 || Ease != ease0)) || (Mode == "rate" && Mins != mins0)); } }
     public Share(Jo was) {
-        By = DateTime.Today.AddDays(28); if (was != null) { bool dated = Dt.IsDay(was.S("by")); int m = was.I("mins"); Mode = dated ? "date" : m > 0 || was.S("mode") == "rate" ? "rate" : "open"; if (dated) By = Dt.Of(was.S("by")); if (By < DateTime.Today) By = DateTime.Today; if (m > 0) Mins = m; else if (was.S("mode") == "rate") Mins = Math.Max(5, (int)Math.Ceiling(was.N("askMin") / 5) * 5); if (Mode != "open") Flex = was.S("kind") == "flexible"; string a = was.S("aheadAs") != "" ? was.S("aheadAs") : was.S("ahead"); Ease = a != "off" || Mode != "date"; mins0 = m; }
-        mode0 = Mode; by0 = Dt.Day(By); kind0 = Kind; ease0 = Ease;
+        By = DateTime.Today.AddDays(28); if (was != null) { bool dated = Dt.IsDay(was.S("by")); int m = was.I("mins"); Mode = dated ? "date" : m > 0 || was.S("mode") == "rate" ? "rate" : "open"; if (dated) By = Dt.Of(was.S("by")); if (By < DateTime.Today) By = DateTime.Today; if (m > 0) Mins = m; else if (was.S("mode") == "rate") Mins = Math.Max(5, (int)Math.Ceiling(was.N("askMin") / 5) * 5); if (Mode != "open") Flex = was.S("kind") != "firm"; string a = was.S("aheadAs") != "" ? was.S("aheadAs") : was.S("ahead"); Ease = a != "off" || Mode != "date"; mins0 = m; }
+        if (Project.Soft) Flex = true; mode0 = Mode; by0 = Dt.Day(By); kind0 = Kind; ease0 = Ease;
     }
     public Jo Put(Jo c) { c.Set("mode", Mode).Set("by", Mode == "date" ? Dt.Day(By) : "").Set("mins", Mode == "rate" ? Mins : 0).Set("kind", Kind); if (Mode == "date") c["ahead"] = Ease ? "ease" : "off"; return c; }
     // long0: its length is known, so it can have a date. left: characters still to read.
@@ -50,8 +50,9 @@ public class Share {
         } else {
             p.Children.Add(Ui.M(Ui.H(Ui.Round("−", () => { if (Mins > 5) { Mins -= 5; go(); } }), Ui.Wide(Ui.Mid(Words.HmPlain(Mins), 20, "tx", true), 110), Ui.Round("+", () => { if (Mins < 240) { Mins += 5; go(); } }), Ui.M(Ui.Even(Ui.Tx("of it a day", 17, "dim")), 14)), 0, 12)); p.Children.Add(Ui.M(Ui.Tx("Read past it, and the extra comes off the days after. Missing a day never makes the next one bigger.", 15.5, "dim"), 0, 8));
         }
+        if (Project.Soft) { Flex = true; return; }   // nothing's ever shut, so there's nothing to choose
         p.Children.Add(Ui.M(Ui.Tx("Is it Firm or Flexible?", 18, "tx", true), 0, 18, 0, 0)); bool dt = Mode == "date";
-        p.Children.Add(Ui.M(Ui.Cols("* 14 *", One("Firm", (Press.On(W.S) ? "Once you press the button, the Gate stays shut" : "The Gate stays shut") + (dt ? " until you've read its share for the day." : " until you've read that much of it."), dt ? "For a challenge, or any date that can't move." : "For a challenge, or a habit you want to protect.", Flex == false, () => { Flex = false; go(); }), null, One("Flexible", dt ? "Any reading opens the Gate. If you fall too far behind, the date moves." : "Any reading opens the Gate. A missed day costs nothing.", dt ? "For a date you'd like to make." : "For something you'd like to keep up with.", Flex == true, () => { Flex = true; go(); })), 0, 10));
+        p.Children.Add(Ui.M(Ui.Cols("* 14 *", One("Firm", (Press.On(W.S) ? "Once you press the button, the Gate stays locked" : "The Gate stays locked") + (dt ? " until you've read its share for the day." : " until you've read that much of it."), dt ? "For a challenge, or any date that can't move." : "For a challenge, or a habit you want to protect.", Flex == false, () => { Flex = false; go(); }), null, One("Flexible", dt ? "Any reading opens the Gate. If you fall too far behind, the date moves." : "Any reading opens the Gate. A missed day costs nothing.", dt ? "For a date you'd like to make." : "For something you'd like to keep up with.", Flex == true, () => { Flex = true; go(); })), 0, 10));
         // Firm shares are part of the daily amount until they come to more than it.
         if (Flex != false) return; double others = 0, daily = W.S.O("amount").N("daily"); foreach (var x in W.S.O("projects").Os("list")) if (!x.Has("done") && x.S("key") != key && x.S("kind") == "firm") others += x.N("askMin"); if (min + others > daily + 0.5) p.Children.Add(Ui.M(Ui.Tx((others > 0 ? "With your other Firm titles, that" : "That") + " makes a day about " + Talk.Est(min + others, 1) + ", instead of " + Words.Hm(daily) + ".", 16, "acc"), 0, 12));
     }
@@ -108,7 +109,7 @@ public class TitleMenu {
         FrameworkElement end = Ui.Solid("Done", W.Shut, 17); if (dirty) { var save = Ui.Solid(fin.Ready ? "Save the goal" : "Firm or Flexible?", () => { keep.Now(); if (kind == "active") Tell2(fin, len); else W.E.Send(fin.Put(new Jo().Set("cmd", "projectWaitEdit").Set("id", id))); Then(); }, 17); save.Enabled = fin.Ready; end = Ui.H(Ui.Ghost("Never mind", () => { fin = new Share(x); Again(); }, 17), Ui.M(save, 10)); }
         low.Children.Add(Ui.Cols("auto * auto", acts, null, end)); var body = Ui.Cols("168 30 *", left, null, p); W.Panel(Ui.Rows("* auto", Ui.More(Ui.Scroll(Ui.M(body, 0, 0, 14, 4))), Ui.M(low, 0, 16, 0, 0)), 960, () => { keep.Now(); Notes.Flush(); }, !dirty); W.Top0 = this;
     }
-    static Btn Side(string s, Action a) { var b = Ui.Chip(s, a, true); b.Margin = new Thickness(0, 8, 0, 0); b.HorizontalAlignment = HorizontalAlignment.Stretch; return b; }
+    static Btn Side(string s, Action a) { var b = Ui.Chip(s, a, true); b.Padding = new Thickness(6, 5, 6, 6); b.Margin = new Thickness(0, 8, 0, 0); b.HorizontalAlignment = HorizontalAlignment.Stretch; return b; }
     void Resize() { double n = Length; x["total"] = n; if (kind == "waiting") Tell("projectWaitEdit", "id", id, "total", n); else { var s = new Share(x); Tell2(s, n); } Then(); }
     void Tell2(Share s, double n) { var c = s.Put(new Jo().Set("cmd", "projectChange").Set("id", id)); if (x.S("mode") == "rate" && x.I("mins") == 0 && s.Mode == "rate" && !s.Touched) c.Set("mins", 0).Set("rate", x.N("rate")); if (Vn) c["total"] = n; W.E.Send(c); }
     void StartOn(string d) { keep.Now(); x["when"] = d; Tell("projectWaitEdit", "id", id, "when", d); Then(); }
@@ -118,7 +119,8 @@ public class TitleMenu {
         bool act = kind == "active"; double pos = act ? x.N("pos") : ch != null ? ch.N("pos") : 0, pace = act && x.N("pace") > 0 ? x.N("pace") : ch != null ? ch.N("pace") : 0;
         fin.Draw(p, W, key, len > 0, Math.Max(0, len - pos), pace, kind == "waiting" && x.S("when") != "" && Dt.Of(x.S("when")) > DateTime.Today ? Dt.Of(x.S("when")) : DateTime.Today, Again);
         foreach (var q in x.Os("pending")) if (q.S("what") == "change") p.Children.Add(Ui.M(Ui.Tx(ProjectsPage.Later(x, q), 15.5, "acc"), 0, 12));
-        if (dirty && act && x.S("kind") == "firm") p.Children.Add(Ui.M(Ui.Tx(x.B("noFit") ? Dt.Short(Dt.Of(x.S("by"))) + " doesn't fit any more, so any change starts right away." : "It's Firm now, so making it easier waits 7 days: a later date, less a day, Flexible, or no date. Anything stricter happens right away.", 15.5, "acc"), 0, 14));
+        if (dirty && act && x.S("kind") == "firm" && (x.B("noFit") || Press.Later(W.S) != "right away")) p.Children.Add(Ui.M(Ui.Tx(x.B("noFit") ? Dt.Short(Dt.Of(x.S("by"))) + " doesn't fit any more, so any change starts right away." : "It's Firm now, so making it easier waits " + (Press.Waits(W.S) ? "7 days" : "until the Gate’s open") + ": a later date, less a day, Flexible, or no date."
+            , 15.5, "acc"), 0, 14));
     }
     void Loose(StackPanel p) {
         bool on = x.B("loose"); string no = W.S.O("loose").O("no").S(key); p.Children.Add(Ui.M(Ui.Tx("ゆる読み", 18, "tx", true), 0, 20, 0, 2)); p.Children.Add(Ui.Tx(on ? "Only the time counts, for the whole book." : no != "" ? "For skimming, where only the time counts. " + no : "For skimming, where only the time counts. This covers the whole book.", 15.5, "dim")); if (no != "" && !on) return;
@@ -126,7 +128,7 @@ public class TitleMenu {
     }
     void Confirm(StackPanel ask) {
         if (asking == "fin") Ui.Ask("Finished it?", "I finished it", () => { keep.Now(); Tell("projectFinish", "id", id); W.Shut(); }, ask, () => { asking = ""; Again(); });
-        else Ui.Ask(x.B("canDropNow") ? "Back on the shelf now? It keeps your place." : "Back on the shelf? It leaves " + ProjectsPage.When(Dt.Iso(DateTime.Now.AddDays(Engine.WaitDays))) + ", and keeps your place.", "Shelve it", () => { keep.Now(); Tell("projectDrop", "id", id); W.Shut(); }, ask, () => { asking = ""; Again(); });
+        else Ui.Ask(x.B("canDropNow") ? "Back on the shelf now? It keeps your place." : "Back on the shelf? It leaves " + Press.Later(W.S) + ", and keeps your place.", "Shelve it", () => { keep.Now(); Tell("projectDrop", "id", id); W.Shut(); }, ask, () => { asking = ""; Again(); });
     }
 
     // ---- a cover of your own: from a file, or dropped on the old one ----

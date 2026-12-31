@@ -13,14 +13,14 @@ using System.Text.RegularExpressions;
 
 public partial class Engine {
     // ================= what can become a project =================
-    public volatile List<Jo> Choices = new List<Jo>(); DateTime choicesAt = DateTime.MinValue; Jo lookup, repCovers = new Jo(); string namesJson = "";
+    public volatile List<Jo> Choices = new List<Jo>(); DateTime choicesAt = DateTime.MinValue; Jo repCovers = new Jo(); string namesJson = "";
     void BuildChoices() {
         choicesAt = now; var l = new List<Jo>(); if (Gate.Dry) return;
         foreach (var b in hoshi.Books.Values) {
             if (b.Archived || !b.HasMeta || b.Total <= 0) continue; string shelf = "Other"; var m = b.Meta.Get(); var sh = m == null ? null : m.O("shelves");
             if (sh != null) foreach (var n in new[] { "Reading", "Here", "Near", "Far" }) if (sh.O(n) != null && sh.O(n).B("value")) { shelf = n; break; }
-            bool fin = (b.Pos >= b.Total * 0.99 || b.Completed) && !Active().Exists(p => p.Key == b.Key);
-            l.Add(new Jo().Set("key", b.Key).Set("title", b.Name).Set("author", b.Author).Set("src", "hoshi").Set("pos", Math.Round(b.Pos)).Set("total", Math.Round(b.Total)).Set("last", b.Rows.Count > 0 ? (object)Dt.Iso(b.Last) : null).Set("shelf", shelf).Set("cover", CoverFor(b.Key)).Set("fin", fin).Set("pace", fin ? 0 : Pace(b.Key)).Set("backAt", Dt.IsoOr(BackAt(b.Key))));
+            bool fin = (b.AtEnd || b.Completed) && !Active().Exists(p => p.Key == b.Key);
+            l.Add(new Jo().Set("key", b.Key).Set("title", b.Name).Set("author", b.Author).Set("src", "hoshi").Set("pos", Math.Round(Math.Min(b.Pos, b.Total))).Set("total", Math.Round(b.Total)).Set("last", b.Rows.Count > 0 ? (object)Dt.Iso(b.Last) : null).Set("shelf", shelf).Set("cover", CoverFor(b.Key)).Set("fin", fin).Set("pace", fin ? 0 : Pace(b.Key)).Set("backAt", Dt.IsoOr(BackAt(b.Key))));
         }
         l.Sort((a, b) => { int c = string.CompareOrdinal(b.S("last"), a.S("last")); return c != 0 ? c : string.CompareOrdinal(a.S("title"), b.S("title")); });
         var g = new List<Gsm.Game>(gsm.Games.Values); g.Sort((a, b) => b.Last.CompareTo(a.Last));
@@ -72,18 +72,6 @@ public partial class Engine {
         if (covers.Count == 0) choicesAt = DateTime.MinValue;
     }
 
-    // ================= how long a game is: GSM's own record, or Jiten =================
-    Jo Lookup(Jo c) {
-        string key = c.S("key"); var o = new Jo().Set("key", key).Set("asked", c.S("deck")).Set("err", ""); var found = new List<object>(); if (!key.StartsWith("gsm:")) return o; var g = gsm.Find(key); o["pos"] = (g == null ? 0 : g.Chars) + gsm.Extra(key.Substring(4));
-        try {
-            if (c.S("deck") != "") { var m = Regex.Match(c.S("deck"), @"(\d{2,9})\D*$"); var d = m.Success ? Deck(m.Groups[1].Value) : null; if (d != null) found.Add(d); else o["err"] = "Jiten doesn't have an entry at that link"; }
-            else if (g != null && g.Total > 0) found.Add(new Jo().Set("deck", g.Deck).Set("title", g.Title).Set("chars", g.Total).Set("from", "gsm")); else if (g != null && g.Deck > 0) { var d = Deck(g.Deck.ToString()); if (d != null) found.Add(d); }
-            if (found.Count == 0 && c.S("deck") == "") foreach (var x in Web.List(Web.Jiten("/media-deck/get-media-decks?titleFilter=" + Uri.EscapeDataString(Words.NoPlatform(key.Substring(4)).Trim()) + "&mediaType=7&limit=3", 8000).Json())) { var d = x as Jo; if (d != null && d.N("characterCount") > 0) found.Add(new Jo().Set("deck", d.I("deckId")).Set("title", d.S("originalTitle")).Set("chars", d.N("characterCount")).Set("from", "jiten")); }
-        } catch (Exception e) { o["err"] = "Couldn't reach Jiten: " + e.Message; }
-        return o.Set("found", found);
-    }
-    static Jo Deck(string id) { var r = Web.Jiten("/media-deck/" + id + "/detail", 8000).Json() as Jo; if (r == null) return null; var d = r.O("data") ?? r; var m = d.O("mainDeck") ?? d; return m.N("characterCount") > 0 ? new Jo().Set("deck", J.Num(id)).Set("title", m.S("originalTitle")).Set("chars", m.N("characterCount")).Set("from", "jiten") : null; }
-
     // ================= book files =================
     Dictionary<string, List<string>> lib; DateTime libAt;
     static string BookKey(string x, bool digits) { x = x.Normalize(NormalizationForm.FormKC); x = Regex.Replace(x, @"\.(epub|txt|azw3|mobi|kepub)$", "", RegexOptions.IgnoreCase); x = Regex.Replace(x, @"\[[^\]]*\]|【[^】]*】|\([^)]*\)", ""); if (!digits) { x = Regex.Replace(x, @"(^|\s)[一二三四五六七八九十]+(?=\s|$)", " "); x = Regex.Replace(x, @"\d", ""); } return Regex.Replace(x, @"[\s\p{P}\p{S}]", "").ToLowerInvariant(); }
@@ -106,14 +94,15 @@ public partial class Engine {
     // ================= reports, and the nightly round =================
     // A day that ran past its week's end changes that week, once it's over.
     void RebuildWeek() { if (day.ClosedAt == null) return; var w = Dt.Wed(day.Start); if (Dt.Wed(day.ClosedAt.Value) <= w || w < firstReportWeek) return; MakeWeeks(night, new List<DateTime> { w }, false, false); Gate.Log("the week of " + Dt.Day(w) + " is worked out again, now that its last day has ended"); }
+    static double Settle { get { return Home.Boot ? 60 : 8; } }   // seconds. A computer that has just come on is busy, and one that was already on isn't. Without starting with Windows, it may not be open for long, either
     DateTime backAt = DateTime.MinValue; string backFor = "";
     void Background(bool closed) {
         if (Gate.Dry) return;
         if ((now - reportsAt).TotalMinutes >= 60 && soFarOn == calToday && listsOk) { reportsAt = now; MakeWeeks(night, WeeksDue(), false, false); }
         // Every day's back-up, on a thread of its own: at midnight, or a minute after the computer comes on. If it doesn't work, it's tried again in 2h.
-        if ((now - startedAt).TotalSeconds > 60 && listsOk && (backAt == DateTime.MinValue || backFor != calToday || (now - backAt).TotalHours >= 2) && !Vault.Has(calToday)) { backAt = now; backFor = calToday; night.Add(() => { try { Vault.Make("day"); } catch (Exception e) { Gate.Log("back-up: " + e.Message); } }); }
+        if ((now - startedAt).TotalSeconds > Settle && listsOk && (backAt == DateTime.MinValue || backFor != calToday || (now - backAt).TotalHours >= 2) && !Vault.Has(calToday)) { backAt = now; backFor = calToday; night.Add(() => { try { Vault.Make("day"); } catch (Exception e) { Gate.Log("back-up: " + e.Message); } }); }
         // Once a night, or a minute after the computer comes on: what's new on Jiten and NihongoTracker, and then the weeks that need it.
-        if (soFarOn != calToday && (now - startedAt).TotalSeconds > 60 && listsOk) {
+        if (soFarOn != calToday && (now - startedAt).TotalSeconds > Settle && listsOk) {
             soFarOn = calToday; nightlyAt = now; var weeks = WeeksDue();
             if (LooseAll.B("rebuild")) { bool all = LooseAll.B("rebuildAll"); LooseAll.Remove("rebuild"); LooseAll.Remove("rebuildAll"); SaveLoose(); for (var w = Dt.Wed(now).AddDays(-7); w >= firstReportWeek && (all || w >= now.AddDays(-91)); w = w.AddDays(-7)) if (!weeks.Contains(w)) weeks.Add(w); }
             MakeWeeks(night, weeks, true, true);

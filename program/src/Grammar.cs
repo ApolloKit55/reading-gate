@@ -4,7 +4,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-public class GPoint { public string Id, Name, Means, Level, Mark; public int Lesson; public bool Parked, Confirmed; }
+// Mark is what you said about it: new, shaky, or solid. Those are the words in the files. What's on screen comes from Words.
+public class GPoint {
+    public string Id, Name, Means, Level, Mark; public int Lesson; public bool Parked, Confirmed;
+    public string Stand { get { return Parked ? "skip" : Confirmed ? "proven" : Mark == "solid" || Mark == "shaky" ? Mark : "new"; } }
+    public static string Words(string stand) { return stand == "skip" ? "Skipped" : stand == "proven" ? "Proven" : stand == "solid" ? "I know it" : stand == "shaky" ? "Kinda" : "New to me"; }
+}
 
 public partial class Engine {
     public volatile List<GPoint> Grammar = new List<GPoint>(); Jo gram; string gramWhy = ""; DateTime? gramBad; DateTime gramAt = DateTime.MinValue;
@@ -36,7 +41,6 @@ public partial class Engine {
         return st;
     }
     void Mark(GPoint g, string mark) { var m = gram.O("marks") ?? new Jo(); m[g.Id] = mark; gram["marks"] = m; g.Mark = mark; }
-    void NextPoint(string wk) { var nx = NextInLine(1); var pts = gram.A("points"); if (nx.Count == 0 || pts.Count >= 3) return; pts.Add(nx[0].Id); gram["points"] = pts; gram["week"] = wk; Gate.Log("grammar: next in line, " + nx[0].Name); }
     void GrammarDo(Jo c) {
         LoadGrammar(); string id = c.S("id"); var g = GP(id); string wk = Dt.Day(Dt.Wed(now));
         switch (c.S("cmd")) {
@@ -44,10 +48,13 @@ public partial class Engine {
             case "grammarUngot": {   // setting back a point that an older version marked solid from the card
                 if (g == null) return; var h = gram.A("got"); var o = h.Find(x => x is Jo && ((Jo)x).S("id") == id) as Jo; if (o == null) return; h.Remove(o); gram["got"] = h; Mark(g, o.S("was") == "" || o.S("was") == "solid" ? "shaky" : o.S("was")); Gate.Log("grammar: " + g.Name + " set back to " + g.Mark); break;
             }
-            case "grammarNext": NextPoint(wk); break;
             case "grammarKeep": gram["week"] = wk; break;   // the same points stay for the new week
-            case "grammarPark": if (g == null) return; g.Parked = !g.Parked; break;
-            case "grammarMark": if (g == null || (c.S("mark") != "solid" && c.S("mark") != "shaky" && c.S("mark") != "new")) return; Mark(g, c.S("mark")); break;
+            case "grammarPark": if (g == null) return; g.Parked = c.B("on"); break;
+            // The labels on the page of all of them: one point, or a whole lesson. Any of the three takes a point out of Skipped, and only "I know it" leaves a proven one proven.
+            case "grammarLabel": {
+                int n = 0; string one = ""; foreach (var kv in c.O("set") ?? new Jo()) { var x = GP(kv.Key); string to = J.Str(kv.Value); if (x == null || (to != "skip" && to != "new" && to != "shaky" && to != "solid")) continue; if (to == "skip") x.Parked = true; else { x.Parked = false; if (to != "solid") x.Confirmed = false; if (x.Mark != to) Mark(x, to); } n++; one = x.Name + ": " + GPoint.Words(x.Stand); }
+                if (n == 0) return; Gate.Log("grammar: " + (n == 1 ? one : n + " points relabeled")); break;
+            }
         }
         SaveGrammar();
     }

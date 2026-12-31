@@ -32,6 +32,12 @@ public static class Home {
     static string Usual() {
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Reading Gate");
     }
+    // ---- whether it starts with Windows ----
+    // Why it does: "yes" (it was asked for), or "day" (the Gate locks every day, so it has to). Or "no", and then it only runs while it's open.
+    static string boot; public static string BootFor { get { if (boot == null) { boot = Note("boot"); if (boot == "") boot = "yes"; } return boot; } }   // v1.0 always did, and didn't write it down
+    public static bool Boot { get { return BootFor != "no"; } }
+    public static void SetBoot(string why) { if (why == BootFor) return; if (Here) { if (why == "no") Tasks.Delete(); else Tasks.Add(); Note("boot", why); } boot = why; Gate.Log(why == "no" ? "it doesn't start with Windows any more" : "it starts with Windows from now on" + (why == "day" ? ", because it locks every day" : "")); }
+
     public static string Root() { string r = Note("root"); return r != "" ? r : Usual(); }
     // The folder that was written down is gone. The Gate never starts over without asking, because that would look like everything was lost.
     public static bool Lost(string root) { return Note("root") != "" && !Directory.Exists(root); }
@@ -47,9 +53,12 @@ public static class Home {
     public static int SetUp(bool quiet) {
         if (Running()) { if (!quiet) Knock(10); return 0; } bool first = !File.Exists(Exe); if (first && quiet) return 0;
         string up = Path.GetDirectoryName(Path.GetDirectoryName(Me)), root = Note("root"); if (root == "" || !Directory.Exists(root)) root = up != null && Path.GetFileName(Path.GetDirectoryName(Me)).ToLowerInvariant() == "program" && Directory.Exists(Path.Combine(up, "data")) ? up : Usual();
-        if (first && MessageBox.Show("Set up the Reading Gate on this computer?\n\n" + (Engine.Newcomer(Path.Combine(root, "data")) ? "Nothing gets locked yet. " : "Your data from before is still here, so the Gate picks up where it left off. ") + "It goes with your other programs, gets a shortcut in the Start menu, and starts with Windows. You can remove it from its Options.", "Reading Gate", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return 0;
+        var had = Gate.ReadJo(Path.Combine(root, "data", "settings.json")); bool every = had != null && had.S("when") == "day";
+        if (first && MessageBox.Show("Set up the Reading Gate on this computer?\n\n" + (Engine.Newcomer(Path.Combine(root, "data")) ? "Nothing gets locked yet. " : "Your data from before is still here, so the Gate picks up where it left off. ") + (every ? "It goes with your other programs, gets a shortcut in the Start menu, and starts with Windows. " : "It goes with your other programs, and gets a shortcut in the Start menu. It only runs when you open it. ") + "You can remove it from its Options.", "Reading Gate", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return 0;
         try {
-            Put(Me); Directory.CreateDirectory(Path.Combine(root, "data")); Note("root", root); Tasks.Add(); Link(); Start(); if (quiet) return 0; if (!Knock(60)) throw new Exception("It was set up, but it hasn’t started yet. Windows tries again every minute."); return 0;
+            Put(Me); Directory.CreateDirectory(Path.Combine(root, "data")); Note("root", root);
+            if (first) { Note("boot", every ? "day" : "no"); boot = null; }
+            if (Boot) Tasks.Add(); Link(); Start(); if (quiet) return 0; if (!Knock(60)) throw new Exception("It was set up, but it hasn’t started yet. " + (Boot ? "Windows tries again every minute." : "Try opening it from the Start menu.")); return 0;
         } catch (Exception e) { if (!quiet) MessageBox.Show(e.Message, "Reading Gate"); return 1; }
     }
     public static bool Running() { try { Mutex.OpenExisting("ReadingGateDashboard").Dispose(); return true; } catch { return false; } }
@@ -61,8 +70,8 @@ public static class Home {
         for (int i = 0; ; i++) try { if (File.Exists(Exe)) File.Delete(Exe); File.Move(t, Exe); return; } catch (Exception e) { if (i >= 20) throw new Exception("Windows wouldn’t let go of the old program (" + e.Message.TrimEnd('.') + "). Try again in a minute."); Thread.Sleep(400); }
     }
     public static string Sum(string f) { try { using (var m = MD5.Create()) using (var s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) return BitConverter.ToString(m.ComputeHash(s)); } catch { return ""; } }
-    // Windows' scheduler starts it, so it's the one that keeps it running. If that doesn't work, it's started directly.
-    public static void Start() { for (int i = 0; i < 4; i++) { if (Tasks.Run()) return; Thread.Sleep(700); } Process.Start(new ProcessStartInfo(Exe, "--watch") { UseShellExecute = false, WorkingDirectory = Dir }); }
+    // Windows' scheduler starts it, so it's the one that keeps it running. If that doesn't work, or it doesn't start with Windows, it's started directly.
+    public static void Start() { for (int i = 0; i < 4 && Boot; i++) { if (Tasks.Run()) return; Thread.Sleep(700); } Process.Start(new ProcessStartInfo(Exe, "--watch") { UseShellExecute = false, WorkingDirectory = Dir }); }
 
     // ---- what comes inside the program: its fonts and its icon ----
     // Written out next to it, because Windows draws with a font from a file. Returns how many had to be.
@@ -92,7 +101,9 @@ public static class Home {
         var l = new List<string>(); Action<string, Func<string>> step = (what, a) => { try { l.Add(a()); } catch (Exception e) { l.Add("bad|" + what + " couldn’t be fixed. " + Words.OneLine(e.Message, 200)); } };
         if (Here) {
             step("Its fonts and icon", () => { int n = Unpack(); return n == 0 ? "ok|The program and its fonts are all there." : "did|" + (n == 1 ? "A missing file was" : n + " missing files were") + " put back. Restart the Gate to see the difference."; });
-            step("Starting with Windows", () => { string why = Tasks.Wrong(); if (why == "") return "ok|It starts with Windows, and starts again by itself if it’s ever closed."; Tasks.Add(); why = Tasks.Wrong(); if (why != "") throw new Exception(why); return "did|It wasn’t set to start with Windows any more. Now it is."; });
+            step("Starting with Windows", () => {
+                if (!Boot) { if (Tasks.Wrong() == "The task is missing.") return "ok|It only runs when you open it."; Tasks.Delete(); return "did|It was still set to start with Windows. Now it only runs when you open it."; }
+                string why = Tasks.Wrong(); if (why == "") return "ok|It starts with Windows, and starts again by itself if it’s ever closed."; Tasks.Add(); why = Tasks.Wrong(); if (why != "") throw new Exception(why); return "did|It wasn’t set to start with Windows any more. Now it is."; });
             step("The Start menu shortcut", () => { if (LinkOk()) return "ok|The Start menu shortcut works."; Link(); return "did|The Start menu shortcut was made again."; });
         }
         step("Your data", () => {

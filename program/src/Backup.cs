@@ -118,8 +118,12 @@ public static class Vault {
     static void Carry(string x, string to) { string a = Gate.D(x), b = Path.Combine(to, x); if (File.Exists(a)) File.Copy(a, b, true); else if (Directory.Exists(a)) { Directory.CreateDirectory(b); foreach (var f in Directory.GetFiles(a)) File.Copy(f, Path.Combine(b, Path.GetFileName(f)), true); } }
     // The log only ever grows, so the one that's here has everything the back-up's does, unless it was started over since.
     static void Log(string mine, string theirs) { if (!File.Exists(mine)) return; string a = Gate.Read(mine), b = File.Exists(theirs) ? Gate.Read(theirs) : ""; int n = b.IndexOf('\n'); if (n > 0 && !a.StartsWith(b.Substring(0, n))) a = b.TrimEnd('\r', '\n') + "\r\n" + a; File.WriteAllText(theirs, a, new UTF8Encoding(false)); }
-    // An old back-up isn't a way around the 7-day wait: a rule that has become stricter since then stays that way, and so do the waits.
-    static void Rules(Jo mine, string file) { var o = Gate.ReadJo(file); if (o == null || mine == null) return; foreach (var k in new[] { "earnRate", "jiten", "check" }) if (mine.Has(k) && Engine.Easier(k, o.G(k), mine.G(k))) o[k] = mine[k]; o["pending"] = mine.A("pending"); File.WriteAllText(file, J.Write(o), new UTF8Encoding(false)); }
+    // An old back-up isn't a way around the 7-day wait, for whoever has one: a rule that has become stricter since then stays that way, and so do the waits.
+    static void Rules(Jo mine, string file) {
+        var o = Gate.ReadJo(file); if (o == null || mine == null) return;
+        if (!mine.B("waits") || mine.S("when") == "never") { o["pending"] = new List<object>(); File.WriteAllText(file, J.Write(o), new UTF8Encoding(false)); return; }   // it's open, or it couldn't be put back, so there's nothing to get around
+        foreach (var k in new[] { "when", "waits" }) if (mine.Has(k) && Engine.Easier(k, o.G(k), mine.G(k))) o[k] = mine[k];
+        foreach (var k in new[] { "earnRate", "jiten", "check" }) if (mine.Has(k) && Engine.Easier(k, o.G(k), mine.G(k))) o[k] = mine[k]; o["pending"] = mine.A("pending"); File.WriteAllText(file, J.Write(o), new UTF8Encoding(false)); }
     static void Swap(string[] here, string[] with) {
         int done = 0; var old = new string[here.Length]; for (int i = 0; i < here.Length; i++) { old[i] = here[i].TrimEnd('\\') + ".before"; if (Directory.Exists(old[i])) Directory.Delete(old[i], true); }
         try { for (; done < here.Length; done++) { if (Directory.Exists(here[done])) Move(here[done], old[done]); try { Move(with[done], here[done]); } catch { if (Directory.Exists(old[done])) Move(old[done], here[done]); throw; } } }

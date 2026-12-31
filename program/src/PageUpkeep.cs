@@ -14,6 +14,11 @@ public partial class OptionsPage {
     static void See() { string b = Job.Name; if (b == busyWas && (DateTime.Now - sawAt).TotalSeconds < 5 && DateTime.Now >= sawAt) return; busyWas = b; sawAt = DateTime.Now; try { saw = Vault.All(); } catch { saw = new List<Vault.One>(); }
         ready = Home.Here ? Release.Ready() : ""; asks = !Release.Off;
     }
+    // An update that hasn't been looked at yet has a dot on the Options tab, and on Upkeep. Looking at Upkeep takes the dots away, whether it goes in or not.
+    static string What { get { return ready == "" ? "" :
+        ready; } }
+    public static bool News() { See(); return What != "" && Store.S("updateSeen") != What; }
+    static void Seen() { See(); if (What != "" && Store.S("updateSeen") != What) Store.Set("updateSeen", What); }
     string UpkeepSig() { See(); return ready + asks + Job.Name + "|" + Job.Now + listOpen + leave + keepData + (chosen == null ? "" : chosen.File) + chosenFile + (found == null ? "" : string.Join("", found.ToArray())) + (saw.Count == 0 ? "" : saw[0].File + saw.Count) + S.B("canPut"); }
     static string UpkeepLine() { See(); return ready != "" ? (ready == Gate.Version ? "An update" : ready) + " is ready" : saw.Count == 0 ? "No back-ups yet" : "Backed up " + (saw[0].Day == Dt.Day(DateTime.Now) ? "today" : Dt.Short(saw[0].At)); }
 
@@ -31,7 +36,7 @@ public partial class OptionsPage {
         c.Children.Add(Row("Version " + v, about,
             ready != "" ? Idle(Ui.Ghost("Update to " + ready, () => Job.Go("update", "Downloading it", () => Release.Go(E, true), Release.Gone), 16)) : Idle(Ui.Ghost("Look for a new one", () => Job.Go("update", "Asking GitHub", Release.Ask), 16))
             )); var how = Job.Last("update"); if (ready == "" || Job.Name == "update" || how != null && !how.B("ok")) Went(c, "update"); if (ready != "") c.Children.Add(Ui.M(Ui.Link("See what’s new", () => Win.Open(Release.Notes), 15.5), -4, 9)); rule();
-        c.Children.Add(Row("Look for new versions", "Once a day, the Gate asks GitHub whether there’s a new version. It says so here, and nothing is downloaded until you press Update.", Ui.Pick(new[] { "On", "Off" }, asks ? 0 : 1, i => { Release.Off = i == 1; sawAt = DateTime.MinValue; Again(); }))); rule();
+        c.Children.Add(Row("Look for new versions", "Once a day, the Gate asks GitHub whether there’s a new version. If there is, Options has a dot until you’ve looked in here. Nothing is downloaded until you press Update.", Ui.Pick(new[] { "On", "Off" }, asks ? 0 : 1, i => { Release.Off = i == 1; sawAt = DateTime.MinValue; Again(); }))); rule();
         // ---- back-ups ----
         c.Children.Add(Row("Back-ups", "The Gate makes one every day, and keeps the last two weeks. Your keys aren’t in them.", Idle(Ui.Ghost("Back up now", BackUp, 16)))); Went(c, "back-up"); rule();
         bool can = S.B("canPut"); c.Children.Add(Row("Put a back-up back", can ? "For when something was lost or damaged." : "To put one back, " + Press.First(S) + ". A break doesn’t count.", Ui.Ghost(listOpen ? "Hide the list" : "Show the list", () => { listOpen = !listOpen; chosen = null; chosenFile = ""; Again(); }, 16))); Went(c, "put back"); Went(c, "back");
@@ -42,7 +47,7 @@ public partial class OptionsPage {
         }
         p.Children.Add(Ui.Card(c, 24, 16)); c = new StackPanel();
         // ---- the way out ----
-        c.Children.Add(Row("In an emergency", "If something urgent comes up, or the Gate has gone wrong, this turns it off.", Ui.Ghost("Show me how", WayOut, 16))); c.Children.Add(Ui.Rule(15, 15));
+        if (!Never) { c.Children.Add(Row("In an emergency", "If something urgent comes up, or the Gate has gone wrong, this turns it off.", Ui.Ghost("Show me how", WayOut, 16))); c.Children.Add(Ui.Rule(15, 15)); }
         // ---- repairs ----
         c.Children.Add(Row("Check and repair", "Looks over the program, its shortcut, your data, and whether it starts with Windows, and fixes what it can.", Idle(Ui.Ghost("Check and repair", () => { found = null; Job.Go("repair", "Looking", () => { found = Home.Repair(); return ""; }); }, 16)))); Went(c, "repair");
         if (found != null) foreach (var x in found) { int i = x.IndexOf('|'); string k = x.Substring(0, i); c.Children.Add(Ui.M(Ui.Cols("auto *", Ui.Mark(k == "bad" ? "bad" : "yes", k == "bad" ? "!" : ""), Ui.M(Ui.Tx(x.Substring(i + 1), 15.5, k == "ok" ? "dim" : "tx"), 14, 3)), 0, 9)); }
@@ -60,15 +65,21 @@ public partial class OptionsPage {
         }
         p.Children.Add(Ui.M(Ui.Card(c, 24, 16), 0, 16)); return p;
     }
-    // The README's "Getting out in an emergency", word for word. When one changes, so does the other.
+    // The README's "Getting out in an emergency", word for word, whichever of the two ways fits. When one changes, so does the other.
     void WayOut() {
-        var c = Ui.V(Ui.Tx("Getting out in an emergency", 25, "tx", true), Ui.M(Ui.Tx("Something urgent came up, or the Gate has gone wrong. You’re not trapped forever.", 17), 0, 10, 0, 6)); int n = 0; Action<object[]> step = x => c.Children.Add(Ui.M(Ui.Cols("30 *", Ui.Tx(++n + ".", 17, "acc", true), Ui.Mixed(17, x)), 0, 8)); Action<object[]> also = x => c.Children.Add(Ui.M(Ui.Mixed(16, x), 0, 14));
-        step(new object[] { "Open ", "tx", "Task Scheduler", "tx!", " (press the Windows key, and type its name).", "tx" });
-        step(new object[] { "Click ", "tx", "Task Scheduler Library", "tx!", " on the left, find ", "tx", "Reading Gate", "tx!", ", right-click it, and choose ", "tx", "Disable", "tx!", ".", "tx" });
-        step(new object[] { "Right-click it again, and choose ", "tx", "End", "tx!", ".", "tx" });
-        also(new object[] { "Within 2 minutes, everything’s open. To bring it back, choose ", "dim", "Enable", "tx!", " in the same place, and then ", "dim", "Run", "tx!", ".", "dim" });
+        var c = Ui.V(Ui.Tx("Getting out in an emergency", 25, "tx", true), Ui.M(Ui.Tx("Something urgent came up, or the Gate has gone wrong. You’re not trapped forever.", 17), 0, 10, 0, 6)); int n = 0; Action<object[]> step = x => c.Children.Add(Ui.M(Ui.Cols("30 *", Ui.Tx(++n + ".", 17, "acc", true), Ui.Mixed(17, x)), 0, 8)); Action<object[]> also = x => c.Children.Add(Ui.M(Ui.Mixed(16, x), 0, 14)); bool boot = Home.Boot;
+        if (boot) {
+            step(new object[] { "Open ", "tx", "Task Scheduler", "tx!", " (press the Windows key, and type its name).", "tx" });
+            step(new object[] { "Click ", "tx", "Task Scheduler Library", "tx!", " on the left, find ", "tx", "Reading Gate", "tx!", ", right-click it, and choose ", "tx", "Disable", "tx!", ".", "tx" });
+            step(new object[] { "Right-click it again, and choose ", "tx", "End", "tx!", ".", "tx" });
+            also(new object[] { "Within 2 minutes, everything’s open. To bring it back, choose ", "dim", "Enable", "tx!", " in the same place, and then ", "dim", "Run", "tx!", ".", "dim" });
+        } else {
+            step(new object[] { "Open ", "tx", "Task Manager", "tx!", " (press Ctrl, Shift, and Esc together).", "tx" });
+            step(new object[] { "Find ", "tx", "Reading Gate", "tx!", ", right-click it, and choose ", "tx", "End task", "tx!", ".", "tx" });
+            also(new object[] { "Within 2 minutes, everything’s open. It’s still locked if you open it again before you’ve gone to bed.", "dim" });
+        }
         also(new object[] { "To remove it for good,", "tx!", " go to Options > Upkeep > Remove the Gate. It goes right away, and it asks whether to keep your data.", "dim" });
-        var go = Ui.Solid("Open Task Scheduler", () => Win.Open("taskschd.msc"), 17); W.Panel(Ui.Rows("* auto", Ui.More(Ui.Scroll(c)), Ui.M(Ui.Cols("* auto 10 auto", null, go, null, Ui.Ghost("Close", W.Shut, 17)), 0, 22)), 760, null, true);
+        var go = Ui.Solid(boot ? "Open Task Scheduler" : "Open Task Manager", () => Win.Open(boot ? "taskschd.msc" : "taskmgr.exe"), 17); W.Panel(Ui.Rows("* auto", Ui.More(Ui.Scroll(c)), Ui.M(Ui.Cols("* auto 10 auto", null, go, null, Ui.Ghost("Close", W.Shut, 17)), 0, 22)), 760, null, true);
     }
     public static void BackUp() { Job.Go("back-up", "Making it", () => { string f = Vault.Make("hand"); return "Backed up at " + Dt.Time(DateTime.Now) + " (" + Vault.Kb(new FileInfo(f).Length) + ")."; }); }
     void Sure(StackPanel c, string file, string name) { var ask = new StackPanel(); c.Children.Add(ask); Ui.Ask("Put back " + name + "? The Gate goes back to how it was then, and restarts. What’s here now is backed up first, so you can undo it.", "Put it back", () => { chosen = null; chosenFile = ""; Job.Go("put back", "Looking at the back-up", () => Vault.PutBack(file, E), () => App.Again("putting back a back-up")); }, ask, () => { chosen = null; chosenFile = ""; Again(); }); }

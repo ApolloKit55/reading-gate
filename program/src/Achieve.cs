@@ -53,7 +53,7 @@ public partial class Engine {
     // The day the first battle with the Tsundoku begins, and where NihongoTracker's logs hand over to what's counted here.
     string BossFrom { get { return Set.S("since"); } }   // the day the Gate was first opened
     public volatile Jo Achievements; DateTime achieveAt = DateTime.MinValue; Jo ach, sea; bool achQuiet; string AchFile { get { return Gate.D("achievements.json"); } }
-    class Done { public string Key, Title, Name, Src, How, Author = "", Series = "", Cover = "", Note = "", Plain = ""; public DateTime? At, Began; public double Chars; public bool Eyes, Quiet; public string Kind { get { return Src == "gsm" && !Quiet ? "vn" : Eyes || Quiet ? "book" : "audio"; } } }   // Quiet: a VN with no voices, which counts with books
+    class Done { public string Key, Title, Name, Src, How, Author = "", Series = "", Cover = "", Note = "", Plain = ""; public DateTime? At, Began; public double Chars, Whole; public bool Eyes, Quiet; public string Kind { get { return Src == "gsm" && !Quiet ? "vn" : Eyes || Quiet ? "book" : "audio"; } } }   // Quiet: a VN with no voices, which counts with books
     class Ev { public DateTime At; public double N; }
     static readonly double[] Chars = { 1000, 5000, 10000, 30000, 50000, 100000, 250000, 500000, 1000000, 2000000 };
     public static readonly Fam[] Fams = {
@@ -68,7 +68,7 @@ public partial class Engine {
         new Fam("game", "vn", "ゲームクリア", "", "visual novel", "visual novels", new double[] { 1, 3, 5 }, 0, "Finish one visual novel."),
         new Fam("loose", "any", "まあいっか", "", "", "", new double[] { 15, 30, 60, 120, 300, 600, 1200 }, 0, "Read without stopping to look at a dictionary; skimming and skipping around are encouraged. Counts any book marked as ゆる読み."),
         new Fam("sits", "any", "コツコツ", "", "time", "times", new double[] { 1, 5, 10, 25, 50, 100 }, 50, "Sit down and read for at least 5m."),
-        new Fam("onemore", "any", "あと一ページ", "あといちページ", "time", "times", new double[] { 1, 5, 10, 25, 50 }, 0, "Keep reading for 10m after the Gate opens."),
+        new Fam("onemore", "any", "あと一ページ", "あといちページ", "time", "times", new double[] { 1, 5, 10, 25, 50 }, 0, "Keep reading for 10m once you’ve read enough for the day."),
         new Fam("words", "words", "言葉の貯金", "ことばのちょきん", "word", "words", new double[] { 500 }, 500, "Words you know well enough to call mature."),
         new Fam("boss", "book", "積読", "つんどく", "", "", new double[] { 1 }, 1, "Tsundoku, the Unread")
     };
@@ -86,8 +86,8 @@ public partial class Engine {
         new Aim("longtitle", "book", "タイトルが長い！", "タイトルがながい", One, "Finish a book with a title of 50 or more characters. Subtitles count, but not punctuation."),
         new Aim("reunion", "any", "再会", "さいかい", One, "Finish a book or VN in Japanese that you first met in English."),
         new Aim("back", "any", "ただいま", "", null, "Read again after a few days away."),
-        new Aim("map", "gram", "地図を広げる", "ちずをひろげる", null, "Widen the map: sort grammar points into solid, shaky, or new."),
-        new Aim("crossed", "gram", "踏破", "とうは", null, "Cross the whole map: every grammar point solid."),
+        new Aim("map", "gram", "地図を広げる", "ちずをひろげる", null, "Widen the map: go through every grammar point, and say how well you know it."),
+        new Aim("crossed", "gram", "踏破", "とうは", null, "Cross the whole map: every grammar point proven."),
     };
     public static readonly string[] Genres = { "Fantasy", "Romance", "Mystery", "Slice of life", "Horror", "Historical", "Science fiction", "School", "Thriller", "Literary", "Comedy", "Nonfiction" };
     // How long a title is: subtitles are part of it, and only kana, kanji, and other letters count, not spaces,
@@ -329,17 +329,17 @@ public partial class Engine {
         var l = new List<Done>(); var noted = new List<Jo>(); try { string f = Gate.D("trophies.json"); if (File.Exists(f)) foreach (var x in (List<object>)J.Parse(Gate.Read(f))) if (x is Jo) noted.Add((Jo)x); } catch (Exception e) { Gate.LogOnce("trophies", "trophies.json: " + e.Message, 1440); }
         var here = Dt.Of(Set.S("since")); var kept = Sub("kept"); Func<string, string> game = k => { var g = gsm.Find(k); return g == null ? "" : CoverFor(k); };
         foreach (var b in hoshi.Books.Values) {
-            // Finished: Hoshi says so, or its bookmark is at the end and at least half of it was counted as read. A book that was
+            // Finished: Hoshi says so, or its bookmark is at the end of the main text and at least half of it was counted as read. A book that was
             // already at the end before the gate was here, or that's written down in trophies.json, is taken at its word.
             if (b.Total <= 0) continue; var was = kept.O(b.Key); var h = History.FindLast(x => x.S("key") == b.Key && x.S("how") == "finished"); double read = Counted(b); bool old = b.MarkAt != null && b.MarkAt < here, word = noted.Exists(x => x.S("key") == b.Key), loose = LooseRead(b.Key) != null || LooseThrough(b.Key) != null;
             DateTime? began0 = null; foreach (var r in LooseAll.Os("reads")) if (r.S("key") == b.Key && r.Has("from") && (began0 == null || r.T("from") < began0)) began0 = r.T("from");
-            bool hoshiSays = b.Completed && (!loose || read >= b.Total * 0.5 || (began0 != null && b.CompletedAt <= began0)), done = hoshiSays || (b.Pos >= b.Total * 0.99 && (read >= b.Total * 0.5 || (!loose && (old || word)))); if (!done && was == null) continue;
+            bool hoshiSays = b.Completed && (!loose || read >= b.Total * 0.5 || (began0 != null && b.CompletedAt <= began0)), done = hoshiSays || (b.AtEnd && (read >= b.Total * 0.5 || (!loose && (old || word)))); if (!done && was == null) continue;
             DateTime? at = hoshiSays ? b.CompletedAt : null, began = null, last = null; double eyes = 0, tot = 0; foreach (var s in all) if (s.Key == b.Key && !s.Loose) { if (last == null || s.End > last) last = s.End; if (began == null || s.Start < began) began = s.Start; tot += s.Chars; if (s.Kind == "eyes") eyes += s.Chars; }
             bool ey = !b.HasAudio && tot > 0 || (tot > 0 && eyes >= tot * 0.9);
             if (done) { if (at == null || (last != null && at.Value.Date > last.Value.Date)) at = last ?? at; if (tot <= 0 && b.CompletedAt == null) { if (was == null) continue; done = false; } else if (h != null && h.T("done") != null) at = h.T("done"); }
             if (done && (hoshiSays || read >= b.Total * 0.9 || old || word || h != null) && !(was != null && was.S("at") == Dt.Iso(at ?? now))) kept[b.Key] = new Jo().Set("at", Dt.IsoOr(at)).Set("began", Dt.IsoOr(began)).Set("eyes", ey);
             if (!done) { at = was.T("at"); began = was.T("began"); ey = was.B("eyes"); }
-            l.Add(new Done { Key = b.Key, Title = Words.CleanTitle(b.Name), Name = h != null && h.S("name") != "" ? h.S("name") : Words.ShortTitle(b.Name), Src = "hoshi", At = at, Began = began, Chars = b.Total, Eyes = ey, Author = AuthorOf(b), Series = SeriesOf(b.Name), Cover = CoverFor(b.Key), Note = ey ? "Book" : "Audiobook" });
+            l.Add(new Done { Key = b.Key, Title = Words.CleanTitle(b.Name), Name = h != null && h.S("name") != "" ? h.S("name") : Words.ShortTitle(b.Name), Src = "hoshi", At = at, Began = began, Chars = b.Total, Whole = b.Whole, Eyes = ey, Author = AuthorOf(b), Series = SeriesOf(b.Name), Cover = CoverFor(b.Key), Note = ey ? "Book" : "Audiobook" });
         }
         foreach (var h in History) if (h.S("how") == "finished" && h.S("src") == "gsm") { var g = gsm.Find(h.S("key")); l.Add(new Done { Key = h.S("key"), Title = h.S("title"), Name = h.S("name"), Src = "gsm", How = "", At = h.T("done") ?? h.T("ended"), Began = h.T("added"), Chars = g != null ? g.Chars : h.N("pos"), Cover = game(h.S("key")), Note = "Visual novel" }); }
         try { foreach (var j in noted) { var had = l.Find(d => d.Key == j.S("key")); if (had != null && j.S("how") != "routes") { if (j.Has("eyes")) { had.Eyes = j.B("eyes"); had.Note = had.Eyes ? "Book" : "Audiobook"; } string nt = j.S("note"); if (nt != "" && nt != "With audiobook") had.Note = nt; continue; } if (j.S("key").StartsWith("hoshi:")) continue; l.Add(new Done { Key = j.S("key"), Title = j.S("title"), Name = j.S("title"), Src = j.S("src"), How = j.S("how"), At = j.T("at"), Chars = j.N("chars"), Author = j.S("author"), Series = SeriesOf(j.S("title")), Eyes = j.B("eyes"), Cover = game(j.S("key")), Note = j.S("note") }); } } catch (Exception e) { Gate.LogOnce("trophies", "trophies.json: " + e.Message, 1440); }

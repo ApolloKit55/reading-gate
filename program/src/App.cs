@@ -12,7 +12,7 @@ using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Reading Gate")]
 [assembly: AssemblyProduct("Reading Gate")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2")]   // so Windows gives it today's behavior, not 2010's
 
 public static class App {
@@ -42,7 +42,7 @@ public static class App {
     static void Mind() {
         var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) }; t.Tick += (s, e) => {
             double b = Engine.Beat; if (b <= 0 || Idle.Awake() - b < Hung) { said = false; return; } if (said) return; string f = Gate.D("restarts.txt"); var l = new List<string>(); foreach (var x in Gate.Lines(f)) { var d = Dt.Parse(x); if (d != null && (DateTime.Now - d.Value).TotalHours < 6 && d <= DateTime.Now) l.Add(x); }
-            if (l.Count >= 3) { said = true; Gate.Log("the watcher stopped again, after 3 restarts in 6h, so it's left alone"); new Pop("Reading Gate isn't locking.", "It keeps getting stuck, even after starting again. Restarting the computer may help. Health, in Options, has more.", pops); return; }
+            if (l.Count >= 3) { said = true; Gate.Log("the watcher stopped again, after 3 restarts in 6h, so it's left alone"); new Pop(E.State != null && Press.Never(E.State) ? "Reading Gate isn't counting." : "Reading Gate isn't locking.", "It keeps getting stuck, even after starting again. Restarting the computer may help. Health, in Options, has more.", pops); return; }
             l.Add(Dt.Iso(DateTime.Now)); Gate.Write(f, string.Join("\r\n", l.ToArray())); Again("the watcher hadn't finished a check in " + Words.HmPlain((Idle.Awake() - b) / 60));
         }; t.Start();
     }
@@ -56,8 +56,23 @@ public static class App {
     public static void Quit() { try { Store.Flush(); Notes.Flush(); } catch { } if (tray != null) try { tray.Visible = false; } catch { } Process.GetCurrentProcess().Kill(); }
     public static void Leave(bool data) { try { Home.Remove(data); } catch (Exception e) { Gate.Log("removing the Gate didn't work: " + e.Message); new Pop("The Gate is still here.", e.Message, pops); return; } Quit(); }
     static void Listen(string name, Action a) { var ev = new EventWaitHandle(false, EventResetMode.AutoReset, name); ThreadPool.RegisterWaitForSingleObject(ev, (s, t) => app.Dispatcher.BeginInvoke(a), null, -1, false); }
+    // Without starting with Windows, the Gate only runs while it's open, so closing the window closes all of it. It never closes on its own:
+    // only the X, or its menu by the clock, does that. While something's shut, the X would be a way out, so it only puts the window away.
+    static bool told0, bye; static string whenWas = "";
+    static bool Open0 { get { var s = E.State; return s == null || s.B("free") && !Press.Of(s).Has("in") && s.S("breakState") == "none"; } }
+    public static bool Closes() {
+        if (Home.Boot) return false; if (!Open0) { if (!told0) { told0 = true; new Pop("It’s still locked.", "The Gate stays in your system tray, and keeps counting. Once it’s open, you can close it from there, or with the X.", pops); } return false; }
+        bye = Job.Busy; if (!bye) Bye(); return true;   // a back-up that's being made gets finished first
+    }
+    static void Bye() { Gate.Log("closed"); if (W != null) W.Hide(); if (tray != null) try { tray.Visible = false; } catch { } E.Stop(); worker.Join(4000); Quit(); }
+    // Locking every day takes starting with Windows, so the one brings the other, and takes it along when it's changed.
+    static void Boots() {
+        var s = E.State; if (s == null || s.B("welcome")) return; string w = s.O("settings").S("when"); if (w == whenWas) return; whenWas = w; if (w != "day" && Home.BootFor != "day" || w == "day" && Home.Boot) return;
+        try { Home.SetBoot(w == "day" ? "day" : "no"); if (W != null && W.IsVisible) W.Refresh(); } catch (Exception e) { Gate.Log("starting with Windows: " + e.Message); new Pop(w == "day" ? "The Gate doesn’t start with Windows yet." : "The Gate still starts with Windows.", e.Message + " Check and repair, under Upkeep in Options, tries again.", pops); }
+    }
     // The window is made the first time it's wanted, and only hidden after that.
     static void Show(string view, bool quiet) {
+        bye = false;
         if (W == null) { T.Fonts(); T.Load(); W = new Win(E); 
 #if TESTING
             Drive.Begin(W);
@@ -68,8 +83,13 @@ public static class App {
     static void Tray() {
         try {
             tray = new System.Windows.Forms.NotifyIcon { Text = "Reading Gate", Visible = true }; string ico = Path.Combine(Gate.Prog, "gate.ico"); tray.Icon = File.Exists(ico) ? new System.Drawing.Icon(ico, 16, 16) : System.Drawing.SystemIcons.Application; tray.MouseClick += (s, e) => { if (e.Button == System.Windows.Forms.MouseButtons.Left) Show("", false); };
-            var m = new System.Windows.Forms.ContextMenuStrip(); m.Items.Add("Open Reading Gate", null, (s, e) => Show("", false)); m.Items.Add("Reports", null, (s, e) => Show("reports", false)); var end = m.Items.Add("End the day", null, (s, e) => Show("bed", false)); m.Opening += (s, e) => { end.Visible = E.State == null || !E.State.B("hand"); }; m.Items.Add("Restart the Gate", null, (s, e) => Again("asked for from the tray")); tray.ContextMenuStrip = m;   // there's no way to quit from here on purpose
-            string last = ""; E.Changed += () => { string x = E.State.S("tray"); if (x == last) return; last = x; app.Dispatcher.BeginInvoke(new Action(() => { try { tray.Text = x.Length > 63 ? x.Substring(0, 63) : x; } catch { } })); };
+            var m = new System.Windows.Forms.ContextMenuStrip(); m.Items.Add("Open Reading Gate", null, (s, e) => Show("", false)); m.Items.Add("Reports", null, (s, e) => Show("reports", false)); var end = m.Items.Add("End the day", null, (s, e) => Show("bed", false)); m.Opening += (s, e) => { end.Visible = E.State == null || !Press.Auto(E.State); }; m.Items.Add("Restart the Gate", null, (s, e) => Again("asked for from the tray")); tray.ContextMenuStrip = m;   // when it starts with Windows, there's no way to quit from here on purpose
+            var close = m.Items.Add("Close Reading Gate", null, (s, e) => { if (Open0 && !Job.Busy) Bye(); }); m.Opening += (s, e) => { close.Visible = !Home.Boot; close.Enabled = Open0 && !Job.Busy; close.Text = "Close Reading Gate" + (Open0 ? "" : " (once it’s open)"); };
+            E.Changed += () => app.Dispatcher.BeginInvoke(new Action(() => { Boots(); if (bye && !Job.Busy) Bye(); }));
+            string last = ""; E.Changed += () => {
+                string x = E.State.S("tray");
+                if (x == last) return; last = x; app.Dispatcher.BeginInvoke(new Action(() => { try { tray.Text = x.Length > 63 ? x.Substring(0, 63) : x; } catch { } }));
+            };
         } catch (Exception e) { Gate.Log("tray: " + e.Message); }
     }
 }

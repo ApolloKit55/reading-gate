@@ -57,7 +57,7 @@ public partial class Engine {
     void OldWeeks(string key) { var b = hoshi.ByKey(key); if (b == null) return; var wk = Dt.Wed(now); foreach (var r in b.Rows) if (r.Start < wk && r.Start >= firstReportWeek && LooseAs(key, r.Start) != "") { LooseAll["rebuild"] = true; if (r.Start < wk.AddDays(-84)) LooseAll["rebuildAll"] = true; } }
     // Read to the end: it goes on the shelf with its tag. The bookmark has to stay there a while, so a look at the last page isn't the end.
     bool ReadThrough(Project p, Book b) {
-        if (b.Pos < b.Total * 0.99) { atEnd.Remove(p.Key); return false; } DateTime t0; if (!atEnd.TryGetValue(p.Key, out t0)) { atEnd[p.Key] = now; return false; } if ((now - t0).TotalMinutes < ThroughWait || LooseMin(p.Key) < ThroughMin) return false;
+        if (!b.AtEnd) { atEnd.Remove(p.Key); return false; } DateTime t0; if (!atEnd.TryGetValue(p.Key, out t0)) { atEnd[p.Key] = now; return false; } if ((now - t0).TotalMinutes < ThroughWait || LooseMin(p.Key) < ThroughMin) return false;
         var r = LooseRead(p.Key); r["to"] = Dt.Iso(now); atEnd.Remove(p.Key); Close(p, "shelved", false); var h = History[History.Count - 1]; h["loose"] = true; h["through"] = Dt.Iso(b.Rows.Count > 0 ? b.Rows[0].End : now); SaveLoose(); Gate.Log("loose read: " + p.Name + " was read through, so it's on the shelf, and nothing of it counts as finished"); return true;
     }
     string NameOf(string key) {

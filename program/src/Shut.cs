@@ -136,7 +136,7 @@ public sealed class Shut {
         }
         if (Bad != "" && l.Exists(i => i.Name == Bad && run[i.Key].Count == 0)) { Bad = ""; BadSince = null; }
         if (soon.Count > 0) { var nm = soon.ConvertAll(i => i.Name); string t = Secs(soon[0].Wait); Gate.Log("programs: " + Words.List(nm) + " open when the lock began, so " + (nm.Count == 1 ? "it has " : "they have ") + t); if (Say != null) Say(Words.List(nm) + (nm.Count == 1 ? " closes" : " close") + " in " + t + ".", "The Gate is locked now. Save anything you want to keep first."); }
-        if (tell.Count > 0) { var nm = tell.ConvertAll(i => i.Name); Gate.Log("programs: " + Words.List(nm) + " opened while locked, so asked to close"); if (Say != null) Say(Words.List(nm) + (nm.Count == 1 ? " stays" : " stay") + " shut for now.", (nm.Count == 1 ? "It’s" : "They’re") + " on your list, and the Gate is locked."); }
+        if (tell.Count > 0) { var nm = tell.ConvertAll(i => i.Name); Gate.Log("programs: " + Words.List(nm) + " opened while locked, so asked to close"); if (Say != null) Say(Words.List(nm) + (nm.Count == 1 ? " stays" : " stay") + " closed for now.", (nm.Count == 1 ? "It’s" : "They’re") + " on your list, and the Gate is locked."); }
         return true;
     }
 }

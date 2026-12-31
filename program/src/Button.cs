@@ -12,6 +12,15 @@ public partial class Engine {
     // TakeBack: seconds to take a press back. BedHours: how long without a sign of anyone means they've gone to bed. TryDays: how long "Every day" can be undone right away.
     public const int TakeBack = 10, BedHours = 4, TryDays = 7;
     bool Hand { get { return Set.S("when") == "hand"; } }
+    // "Never" only counts: nothing's ever shut, so there are no breaks to earn, no Firm shares, and no Readathons. Everything else is the same.
+    bool Never { get { return Set.S("when") == "never"; } } bool Auto { get { return Hand || Never; } }   // days that begin by themselves, with no "Start the day" and no "End the day"
+    static int Strict(object when) { string s = J.Str(when); return s == "never" ? 0 : s == "hand" ? 1 : 2; }
+    // Whether something easier waits for 7 days. If it doesn't, all it waits for is the Gate to open, and "at" is empty.
+    bool Waits { get { return Set.B("waits") && !Never; } }
+    string Later { get { return Waits ? Dt.Iso(now.AddDays(WaitDays)) : ""; } } bool Due(string at) { if (!Waits) return CanFree; var a = Dt.Parse(at); return a != null && a <= now; }
+    static string LaterWords(string at) { var d = Dt.Parse(at); return d == null ? "once the Gate's open" : d.Value.ToString("yyyy-MM-dd HH:mm"); }
+    // What's waiting for the Gate to open gets its 7 days from now, once they're asked for.
+    void WaitsOn() { foreach (Jo x in Set.A("pending")) if (x.S("at") == "") x["at"] = Later; foreach (var p in Projects) foreach (var x in p.Pend) if (x.At == "") { x.At = Later; projDirty = true; } }
     bool Trying { get { return Dt.IsDay(Set.S("whenSince")) && Dt.Between(Set.S("whenSince"), calToday) < TryDays; } }
     bool justShut;
 
@@ -68,30 +77,33 @@ public partial class Engine {
 
 // ================= in the window =================
 public static class Press {
-    public static bool On(Jo s) { return s.B("hand"); } public static Jo Of(Jo s) { return s.O("press") ?? new Jo(); }
+    public static bool On(Jo s) { return s.B("hand"); } public static bool Never(Jo s) { return s.B("never"); } public static bool Auto(Jo s) { return On(s) || Never(s); } public static Jo Of(Jo s) { return s.O("press") ?? new Jo(); }
+    // When something easier happens: "right away", "once the Gate’s open", or the day it is a week from now.
+    public static bool Waits(Jo s) { return s.O("settings").B("waits"); } public static string Later(Jo s) { return Waits(s) ? Day(Dt.Iso(DateTime.Now.AddDays(Engine.WaitDays))) : s.B("free") ? "right away" : "once the Gate’s open"; }
+    public static string Day(string iso) { var d = Dt.Parse(iso); return d == null ? "once the Gate’s open" : Dt.Fmt(d.Value, "ddd, MMM d") + " at " + Dt.Time(d.Value); }
     public static string First(Jo s) { return On(s) ? "wait until the Gate’s open" : "finish the day’s reading first"; } public static string Once(Jo s) { return On(s) ? "once the Gate’s open" : "once the day’s reading is done"; }   // when something that's locked can be changed
-    public static string Sig(Jo s) { var p = Of(s); return On(s) + "" + p.B("on") + p.Has("in") + p.B("done") + p.B("first") + p.S("need") + p.B("jiten") + Nothing(s); }
+    public static string Sig(Jo s) { var p = Of(s); return On(s) + "" + Never(s) + p.B("on") + p.Has("in") + p.B("done") + p.B("first") + p.S("need") + p.B("jiten") + Nothing(s); }
     // Nothing would stay shut: no programs, and no block. When Cold Turkey couldn't say what it has, the Gate doesn't know, so it doesn't claim to.
     public static bool NoBlock(Jo s) { var ct = s.O("links").O("ct"); return !ct.B("ok") || Turkey.Gone(ct.S("block")); } public static bool Nothing(Jo s) { return NoBlock(s) && s.O("settings").A("programs").Count == 0; }
 
     // ---- what's about to happen, a line at a time. Every one has to be true for whoever's reading it ----
     public static UIElement Point(string s) { return Ui.M(Ui.Cols("auto *", new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = T.B("acc"), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(3, 6.5, 0, 0) }, Ui.M(Ui.Tx(s, 17), 14)), 0, 8); }
     public static List<string> Shuts(Jo s) {
-        var l = new List<string>(); var ct = s.O("links").O("ct"); if (ct.B("ok") && !NoBlock(s)) l.Add(Turkey.State == "ok" || Turkey.State == "" ? "Your websites shut right away." : "The websites in Cold Turkey’s “" + ct.S("block") + "” block shut right away, if it has one by that name.");
+        var l = new List<string>(); var ct = s.O("links").O("ct"); if (ct.B("ok") && !NoBlock(s)) l.Add(Turkey.State == "ok" || Turkey.State == "" ? "Your websites lock right away." : "The websites in Cold Turkey’s “" + ct.S("block") + "” block lock right away, if it has one by that name.");
         if (s.O("settings").A("programs").Count > 0) l.Add("Any program on your list that’s open closes after " + Words.HmPlain(Shut.Already / 60) + ", so save your work first."); return l;
     }
     // The first press ever. After that, the button gives 10 seconds to take it back instead.
     public static void Ask(Win w) {
         var s = w.S; var p = Of(s); string need = Words.HmPlain(p.N("need")); if (Nothing(s)) { Empty(w); return; }
-        var c = Ui.V(Ui.Tx("Shut the Gate until you’ve read for " + need + "?", 27, "tx", true)); foreach (var x in Shuts(s)) c.Children.Add(Point(x));
+        var c = Ui.V(Ui.Tx("Lock the Gate until you’ve read for " + need + "?", 27, "tx", true)); foreach (var x in Shuts(s)) c.Children.Add(Point(x));
         c.Children.Add(Point("It all opens once you’ve read for " + need + ", starting from now" + (p.B("jiten") ? ", and your Jiten reviews are done." : "."))); var firm = new List<string>(); foreach (var f in p.Os("firm")) firm.Add(Words.HmPlain(f.N("min")) + " of " + f.S("name")); if (firm.Count > 0) c.Children.Add(Point("That has to include " + Words.List(firm) + ", because " + (firm.Count == 1 ? "it’s" : "they’re") + " Firm."));
-        c.Children.Add(Point("Once it’s shut, there’s no taking it back.")); c.Children.Add(Point("If you go to bed before you’ve read enough, it’s open again in the morning."));
+        c.Children.Add(Point("Once it’s locked, there’s no taking it back.")); c.Children.Add(Point("If you go to bed before you’ve read enough, it’s open again in the morning."));
         c.Children.Add(Point("If something urgent comes up, the way out is in Options, under Upkeep."));
-        var yes = Ui.Solid("Shut the Gate", () => { w.E.Send(new Jo().Set("cmd", "press").Set("now", true)); w.Shut(); }, 18.5); yes.MinHeight = 52; var no = Ui.Ghost("Leave it open", w.Shut, 18.5); no.MinHeight = 52;
+        var yes = Ui.Solid("Lock the Gate", () => { w.E.Send(new Jo().Set("cmd", "press").Set("now", true)); w.Shut(); }, 18.5); yes.MinHeight = 52; var no = Ui.Ghost("Leave it open", w.Shut, 18.5); no.MinHeight = 52;
         c.Children.Add(Ui.M(Ui.Cols("2* 10 *", yes, null, no), 0, 24)); c.Children.Add(Ui.M(Ui.Tx("This only comes up the first time. After that, you get " + Engine.TakeBack + "s to take it back.", 15.5, "dim"), 0, 14)); w.Panel(Ui.Scroll(c), 800, null, true);
     }
     static void Empty(Win w) {
-        var c = Ui.V(Ui.Tx("There’s nothing to shut yet", 27, "tx", true), Ui.M(Ui.Tx("Pick a program, or one of Cold Turkey’s blocks, and the button keeps it shut.", 17, "dim"), 0, 10)); Func<string, string, Btn> b = (name, at) => { var x = Ui.Ghost(name, () => { w.Shut(); w.Options(at); }, 18); x.MinHeight = 52; return x; };
+        var c = Ui.V(Ui.Tx("There’s nothing to lock yet", 27, "tx", true), Ui.M(Ui.Tx("Pick a program, or one of Cold Turkey’s blocks, and the button locks it.", 17, "dim"), 0, 10)); Func<string, string, Btn> b = (name, at) => { var x = Ui.Ghost(name, () => { w.Shut(); w.Options(at); }, 18); x.MinHeight = 52; return x; };
         c.Children.Add(Ui.M(Ui.Cols("* 10 * 10 *", b("Choose programs", "programs"), null, b("Set up Cold Turkey", "links"), null, Ui.Ghost("Not now", w.Shut, 18)), 0, 24)); w.Panel(c, 800, null, true);
     }
 

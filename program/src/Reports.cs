@@ -26,7 +26,7 @@ public partial class Engine {
     readonly Lane night = new Lane(ThreadPriority.BelowNormal), view = new Lane(ThreadPriority.Normal);
     Glimpse TakeGlimpse() {
         var o = new Glimpse { Now = now, AudioSince = hoshi.AudioSince, Hoshi = hoshi.Off ? new List<Sess>() : hoshi.Since(DateTime.MinValue), Db = gsm.Off || gsm.Missing ? "" : gsm.Db, Gap = gsm.SessionGap };
-        foreach (var b in hoshi.Books.Values) { var a = new Glimpse.At { Title = b.Title, Key = b.Key }; if (b.HasMark && b.Total > 0) a.Pct = Math.Min(1, b.Pos / b.Total); var m = b.Archived ? null : b.Meta.Get(); var sh = m == null ? null : m.O("shelves"); if (sh != null) foreach (var kv in sh) if (kv.Value is Jo && ((Jo)kv.Value).B("value")) a.Shelves.Add(kv.Key); o.Books.Add(a); if (b.HasAudio) o.Audio.Add(b.Key); }
+        foreach (var b in hoshi.Books.Values) { var a = new Glimpse.At { Title = b.Title, Key = b.Key }; if (b.HasMark && b.Total > 0) a.Pct = b.AtEnd ? Math.Max(0.99, Math.Min(1, b.Pos / b.Total)) : Math.Min(0.989, b.Pos / b.Total); var m = b.Archived ? null : b.Meta.Get(); var sh = m == null ? null : m.O("shelves"); if (sh != null) foreach (var kv in sh) if (kv.Value is Jo && ((Jo)kv.Value).B("value")) a.Shelves.Add(kv.Key); o.Books.Add(a); if (b.HasAudio) o.Audio.Add(b.Key); }
         try { o.Logs.AddRange(Nt.Logs.ToArray()); } catch { } return o;
     }
     void Worked() { RepStamp++; bell.Set(); }
@@ -168,11 +168,12 @@ public class WeekMaker : Facts {
         var seen = new HashSet<string>(); foreach (var b in K.Books) { if (b.Pct < 0.99 || !seen.Add(b.Title)) continue; var s = last(b.Title); if (s != null && s.Start >= A) ob(s.As == "read" ? "Read " + b.Title + " through, as ゆる読み." : "Finished " + b.Title + ".", ""); }
         // Picked back up after two weeks or more
         double picked = 0; foreach (var g in ByTitle(week)) {
+            if (!Sess.Titled(g[0].Key)) continue;
             g.Sort((x, y) => x.Start.CompareTo(y.Start)); var before = read.FindLast(s => s.Title == g[0].Title && s.Start < g[0].Start); if (before == null || (g[0].Start - before.Start).TotalDays < 14) continue; var t = Sum(g); string k = Main(g), w = k == "eyes" ? " eyes-only" : k == "audio" ? " with audio" : ""; string small = k == "loose" ? Hr(t.Min) + " of ゆる読み" : Hr(t.Min) + w + " at " + N(Sum(g.FindAll(s => s.Kind != "loose")).Pace) + "/hr"; if (k == "eyes" && bp > 0) { small += against; picked += ByKind(g)["eyes"].Min; }
             ob("Picked " + g[0].Title + " back up, for the first time since " + Dt.Short(before.Start) + ".", small);
         }
         // Gone quiet: an hour or more in each of the two weeks before, and nothing in this one
-        if (p1 != null && p2 != null) foreach (var x in p1.Os("titles")) { string t = x.S("t"); bool was = false, now = false; foreach (var y in p2.Os("titles")) if (y.S("t") == t && y.N("min") >= 60) was = true; foreach (var y in o.Os("titles")) if (y.S("t") == t) now = true; if (x.N("min") < 60 || !was || now || pct(t) >= 0.99) continue; var s = last(t); ob(Words.NoPlatform(t).Trim() + " went quiet this week.", s != null ? "Last read " + Dt.Short(s.Start) : Hr(x.N("min")) + " the week before"); }
+        if (p1 != null && p2 != null) foreach (var x in p1.Os("titles")) { string t = x.S("t"); if (x.S("key") != "" && !Sess.Titled(x.S("key"))) continue; bool was = false, now = false; foreach (var y in p2.Os("titles")) if (y.S("t") == t && y.N("min") >= 60) was = true; foreach (var y in o.Os("titles")) if (y.S("t") == t) now = true; if (x.N("min") < 60 || !was || now || pct(t) >= 0.99) continue; var s = last(t); ob(Words.NoPlatform(t).Trim() + " went quiet this week.", s != null ? "Last read " + Dt.Short(s.Start) : Hr(x.N("min")) + " the week before"); }
         // Paces that moved by 5% or more, with an hour or more in both weeks
         foreach (var x in new[] { "vn|VN pace", "audio|Pace with audio" }) { var y = x.Split('|'); Jo c = KindOf(o, y[0]), q = KindOf(p1, y[0]); if (c.N("min") < 60 || q.N("min") < 60) continue; double a1 = Pace(c.N("min"), c.N("ch")), a0 = Pace(q.N("min"), q.N("ch")); if (a0 <= 0 || Math.Abs(a1 - a0) / a0 < 0.05) continue; Jo top = null; foreach (var t in o.Os("titles")) if (t.S("kind") == y[0] && (top == null || t.N("min") > top.N("min"))) top = t; ob(y[1] + (a1 > a0 ? " rose" : " dipped") + " to " + N(a1) + "/hr, from " + N(a0) + " the week before.", top == null ? "" : Words.NoPlatform(top.S("t")).Trim() + ", " + Hr(top.N("min")) + " this week"); }
         // By eye, against the baseline, unless a book that was picked back up already said it
