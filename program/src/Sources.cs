@@ -24,7 +24,7 @@ public class CachedJson {
 
 public class Book {
     public string Folder, Dir, Key, Title, Name; public bool Archived;
-    public CachedJson Stats, Meta, Mark, Audio;
+    public CachedJson Stats, Meta, Mark, Audio, Info;
     public List<Sess> Rows = new List<Sess>();       // newest first
     public double Total, Whole, Pos; public bool HasMark, HasMeta, HasAudio, Completed; public DateTime? LastAudio, CompletedAt, MarkAt; public string Author = "", CoverFile = "", Epub = "";
     public DateTime Last { get { return Rows.Count > 0 ? Rows[0].Start : DateTime.MinValue; } }
@@ -54,7 +54,7 @@ public class Hoshi {
                 seen.Add(n); Book b;
                 if (!Books.TryGetValue(n, out b) || b.Dir != d) {
                     b = new Book { Folder = n, Dir = d, Key = "hoshi:" + n, Title = Words.CleanTitle(n), Archived = arch };
-                    b.Stats = new CachedJson(Path.Combine(d, "statistics.json")); b.Meta = new CachedJson(Path.Combine(d, "metadata.json")); b.Mark = new CachedJson(Path.Combine(d, "bookmark.json"));
+                    b.Stats = new CachedJson(Path.Combine(d, "statistics.json")); b.Meta = new CachedJson(Path.Combine(d, "metadata.json")); b.Mark = new CachedJson(Path.Combine(d, "bookmark.json")); b.Info = new CachedJson(Path.Combine(d, "bookinfo.json"));
                     b.Audio = new CachedJson(Path.Combine(d, "sasayaki_playback.json")); Books[n] = b;
                 }
             }
@@ -84,9 +84,10 @@ public class Hoshi {
                 }
             } catch (Exception e) { if (Lately(b, now)) { bad++; if (first == "") first = e.Message; } else { if (old == "") { old = b.Title; if (old != OldBad) Gate.Log("Hoshi: the stats of " + b.Title + " can't be read, but nobody's reading it now, so nothing waits for them: " + e.Message); } } }
             try {
-                var m = b.Meta.Get(); b.HasMeta = m != null;
-                if (b.Meta.Changed && m != null) {
-                    any = true; b.Whole = m.N("characterCount"); b.Total = EndOf(b); b.Author = m.S("author"); b.Epub = m.S("epub") == "" ? "" : Path.Combine(b.Dir, Path.GetFileName(m.S("epub")));
+                // A book's length is always in bookinfo.json. It's only in metadata.json, too, once Hoshi has synced the book with Google Drive.
+                var m = b.Meta.Get(); b.HasMeta = m != null; bool look = b.Meta.Changed; double whole = m == null ? 0 : m.N("characterCount"); if (m != null && whole <= 0) { var inf = b.Info.Get(); if (b.Info.Changed) look = true; whole = inf == null ? 0 : inf.N("characterCount"); }
+                if (look && m != null) {
+                    any = true; b.Whole = whole; b.Total = EndOf(b); b.Author = m.S("author"); b.Epub = m.S("epub") == "" ? "" : Path.Combine(b.Dir, Path.GetFileName(m.S("epub")));
                     b.CoverFile = m.S("cover") == "" ? "" : Path.Combine(b.Dir, Path.GetFileName(m.S("cover").Replace('/', Path.DirectorySeparatorChar)));
                     b.Name = m.S("title") != "" ? m.S("title") : b.Title;
                     var c = m.O("completed"); b.CompletedAt = c != null && c.N("value") > 0 ? (DateTime?)Dt.FromMs(c.N("value")) : null;

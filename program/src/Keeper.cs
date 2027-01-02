@@ -25,6 +25,7 @@ public partial class Engine {
         l.Sort((a, b) => { int c = string.CompareOrdinal(b.S("last"), a.S("last")); return c != 0 ? c : string.CompareOrdinal(a.S("title"), b.S("title")); });
         var g = new List<Gsm.Game>(gsm.Games.Values); g.Sort((a, b) => b.Last.CompareTo(a.Last));
         foreach (var x in g) {
+            if (x.Name.StartsWith("GSM Helper", StringComparison.OrdinalIgnoreCase)) continue;   // a scene that Game Sentence Miner makes for itself, and not a game
             if (!x.HasRecord && x.Last * 1000 < Dt.ToMs(now.AddDays(-90))) continue; string key = "gsm:" + x.Name;
             l.Add(new Jo().Set("key", key).Set("title", x.Title != "" ? x.Title : x.Name).Set("author", "").Set("scene", x.Name).Set("src", "gsm").Set("pos", x.Chars + gsm.Extra(x.Name)).Set("total", x.Total).Set("deck", x.Deck).Set("last", x.Last > 0 ? (object)Dt.Iso(Dt.FromMs(x.Last * 1000)) : null).Set("shelf", "Games").Set("cover", CoverFor(key)).Set("fin", false).Set("pace", Pace(key)).Set("backAt", Dt.IsoOr(BackAt(key))));
         }

@@ -12,7 +12,7 @@ using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Reading Gate")]
 [assembly: AssemblyProduct("Reading Gate")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2")]   // so Windows gives it today's behavior, not 2010's
 
 public static class App {
@@ -20,6 +20,8 @@ public static class App {
     static string told = "";   // where the data is, when whoever started this said so (--root). Then it runs from where it is, and sets nothing up
     static bool Has(string[] a, string x) { return Array.IndexOf(a, x) >= 0; }
     [STAThread] public static int Main(string[] args) {
+        // Windows writes times and decimals the way the country does (18.37, or 0,75), and the midnight check goes by one of them. So they are always written one way here.
+        Thread.CurrentThread.CurrentCulture = System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
         // Started by the one before it, which is on its way out: wait for that first.
         int af = Array.IndexOf(args, "--after"); if (af >= 0) try { using (var p = Process.GetProcessById(int.Parse(args[af + 1]))) p.WaitForExit(20000); } catch { }
         AppDomain.CurrentDomain.UnhandledException += (s, e) => { try { Gate.Log("error, so the program closed: " + e.ExceptionObject); } catch { } };
